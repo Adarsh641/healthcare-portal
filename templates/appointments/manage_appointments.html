@@ -1,0 +1,172 @@
+{% extends 'base.html' %}
+
+{% block title %}Appointments & Tokens Desk - Public Healthcare Portal{% endblock %}
+
+{% block content %}
+<div class="container my-4">
+    <!-- Header -->
+    <div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-2">
+        <div>
+            <h2 class="fw-bold mb-1"><i class="bi bi-calendar2-range text-primary me-2"></i>Daily Appointments & Token Management</h2>
+            <p class="text-muted mb-0">
+                {% if current_facility %}
+                    Managing tokens and clinical appointments for <strong>{{ current_facility.name }}</strong> ({{ current_facility.district }}).
+                {% else %}
+                    District-wide appointments and daily patient queues across all public healthcare centres.
+                {% endif %}
+            </p>
+        </div>
+        <div class="d-flex gap-2">
+            <a href="{% url 'appointments:slots_manage' %}" class="btn btn-outline-primary btn-sm fw-semibold">
+                <i class="bi bi-clock-history me-1"></i> Manage Time Slots
+            </a>
+            <a href="{% url 'appointments:slot_create' %}" class="btn btn-primary btn-sm fw-semibold">
+                <i class="bi bi-plus-circle me-1"></i> Add Time Slot
+            </a>
+        </div>
+    </div>
+
+    <!-- Filter Card -->
+    <div class="card p-3 mb-4 shadow-sm border-0 bg-white">
+        <form method="get" class="row g-3">
+            {% if is_admin and facilities %}
+                <div class="col-md-3">
+                    <label class="form-label small fw-semibold text-secondary">Healthcare Facility</label>
+                    <select name="facility" class="form-select">
+                        <option value="">All Facilities</option>
+                        {% for fac in facilities %}
+                            <option value="{{ fac.pk }}" {% if request.GET.facility == fac.pk|stringformat:"s" %}selected{% endif %}>
+                                {{ fac.name }}
+                            </option>
+                        {% endfor %}
+                    </select>
+                </div>
+            {% endif %}
+
+            <div class="col-md-3">
+                <label class="form-label small fw-semibold text-secondary">Filter by Date</label>
+                <input type="date" name="date" class="form-control" value="{{ date_filter }}">
+            </div>
+
+            <div class="col-md-2">
+                <label class="form-label small fw-semibold text-secondary">Status</label>
+                <select name="status" class="form-select">
+                    <option value="">All Statuses</option>
+                    {% for st_code, st_label in statuses %}
+                        <option value="{{ st_code }}" {% if status_filter == st_code %}selected{% endif %}>{{ st_label }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <div class="col-md-2">
+                <label class="form-label small fw-semibold text-secondary">Search Query</label>
+                <input type="text" name="q" class="form-control" placeholder="Token #, ref, or patient" value="{{ q }}">
+            </div>
+
+            <div class="col-md-2 d-flex align-items-end gap-2">
+                <button type="submit" class="btn btn-primary w-100 fw-semibold">
+                    <i class="bi bi-funnel"></i> Filter
+                </button>
+                {% if date_filter or status_filter or q or request.GET.facility %}
+                    <a href="{% url 'appointments:facility_appointments_manage' %}" class="btn btn-outline-secondary" title="Reset Filters">
+                        <i class="bi bi-arrow-counterclockwise"></i>
+                    </a>
+                {% endif %}
+            </div>
+        </form>
+    </div>
+
+    <!-- Appointments Table -->
+    <div class="card shadow-sm border-0">
+        <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
+            <h5 class="fw-bold mb-0 text-dark"><i class="bi bi-list-check text-primary me-2"></i>Daily Patient Tokens Queue</h5>
+            <span class="badge bg-light text-dark border">Total Records: {{ total_count }}</span>
+        </div>
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead class="table-light small">
+                        <tr>
+                            <th style="width: 10%;">Token #</th>
+                            <th style="width: 15%;">Reference</th>
+                            {% if is_admin %}<th style="width: 18%;">Facility</th>{% endif %}
+                            <th style="width: 15%;">Patient</th>
+                            <th style="width: 15%;">Service</th>
+                            <th style="width: 15%;">Date & Slot</th>
+                            <th style="width: 12%;">Status</th>
+                            <th style="width: 10%;">Action</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for apt in appointments %}
+                            <tr>
+                                <td>
+                                    <span class="badge bg-primary fs-6 px-3 py-2">
+                                        Token #{{ apt.token_number }}
+                                    </span>
+                                </td>
+                                <td>
+                                    <a href="{% url 'appointments:appointment_detail' apt.reference_number %}" class="fw-bold text-decoration-none">
+                                        {{ apt.reference_number }}
+                                    </a>
+                                </td>
+                                {% if is_admin %}
+                                    <td class="small">
+                                        <strong>{{ apt.facility.name }}</strong>
+                                        <div class="text-muted">{{ apt.facility.district }}</div>
+                                    </td>
+                                {% endif %}
+                                <td class="small">
+                                    <strong>{{ apt.citizen.profile.full_name|default:apt.citizen.username }}</strong>
+                                    <div class="text-muted">{{ apt.citizen.username }}</div>
+                                </td>
+                                <td class="small">
+                                    <span class="badge bg-light text-dark border">{{ apt.service.name }}</span>
+                                </td>
+                                <td class="small">
+                                    <div><i class="bi bi-calendar3 me-1"></i><strong>{{ apt.slot.appointment_date|date:"d M Y" }}</strong></div>
+                                    <div class="text-muted"><i class="bi bi-clock me-1"></i>{{ apt.slot.start_time|time:"H:i" }} - {{ apt.slot.end_time|time:"H:i" }}</div>
+                                </td>
+                                <td>
+                                    <span class="badge bg-{{ apt.status_badge_class }}">{{ apt.status }}</span>
+                                </td>
+                                <td>
+                                    <a href="{% url 'appointments:appointment_detail' apt.reference_number %}" class="btn btn-sm btn-outline-primary">
+                                        Manage <i class="bi bi-pencil-square"></i>
+                                    </a>
+                                </td>
+                            </tr>
+                        {% empty %}
+                            <tr>
+                                <td colspan="{% if is_admin %}8{% else %}7{% endif %}" class="text-center py-5 text-muted">
+                                    <i class="bi bi-calendar2-x fs-1 text-muted mb-2 d-block"></i>
+                                    No appointment requests found matching your current filters.
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- Pagination -->
+    {% if page_obj.has_other_pages %}
+        <nav aria-label="Page navigation" class="d-flex justify-content-center mt-4">
+            <ul class="pagination">
+                {% if page_obj.has_previous %}
+                    <li class="page-item"><a class="page-link" href="?page={{ page_obj.previous_page_number }}{% if date_filter %}&date={{ date_filter }}{% endif %}{% if status_filter %}&status={{ status_filter }}{% endif %}{% if q %}&q={{ q }}{% endif %}">&laquo; Previous</a></li>
+                {% endif %}
+                {% for p in page_obj.paginator.page_range %}
+                    <li class="page-item {% if p == page_obj.number %}active{% endif %}">
+                        <a class="page-link" href="?page={{ p }}{% if date_filter %}&date={{ date_filter }}{% endif %}{% if status_filter %}&status={{ status_filter }}{% endif %}{% if q %}&q={{ q }}{% endif %}">{{ p }}</a>
+                    </li>
+                {% endfor %}
+                {% if page_obj.has_next %}
+                    <li class="page-item"><a class="page-link" href="?page={{ page_obj.next_page_number }}{% if date_filter %}&date={{ date_filter }}{% endif %}{% if status_filter %}&status={{ status_filter }}{% endif %}{% if q %}&q={{ q }}{% endif %}">Next &raquo;</a></li>
+                {% endif %}
+            </ul>
+        </nav>
+    {% endif %}
+</div>
+{% endblock %}

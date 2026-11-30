@@ -1,0 +1,81 @@
+{% extends 'base.html' %}
+
+{% block title %}Update Accessibility Features - {{ facility.name }}{% endblock %}
+
+{% block content %}
+<div class="container my-4">
+    <div class="row justify-content-center">
+        <div class="col-md-7">
+            <div class="card shadow-sm border-0">
+                <div class="card-header bg-white py-3 border-bottom">
+                    <span class="badge bg-success mb-1">Barrier-Free Infrastructure</span>
+                    <h5 class="fw-bold mb-0 text-dark">Accessibility Verification: {{ facility.name }}</h5>
+                </div>
+                <div class="card-body p-4">
+                    <p class="text-muted small mb-4">
+                        Ensure all fields truthfully reflect physical provisions for persons with disabilities, elderly citizens, and expectant mothers.
+                    </p>
+
+                    <form method="post">
+                        {% csrf_token %}
+
+                        <div class="list-group mb-4">
+                            <label class="list-group-item d-flex gap-3 align-items-center">
+                                {{ form.ramp_available }}
+                                <div>
+                                    <strong class="text-dark d-block">Ramp with Handrails Available</strong>
+                                    <small class="text-muted">Gentle slope compliant entrance for wheelchairs and stretchers.</small>
+                                </div>
+                            </label>
+
+                            <label class="list-group-item d-flex gap-3 align-items-center">
+                                {{ form.wheelchair_accessible }}
+                                <div>
+                                    <strong class="text-dark d-block">Wheelchair Accessible Corridors & Chambers</strong>
+                                    <small class="text-muted">Wide doorways (min 90cm) without high door thresholds.</small>
+                                </div>
+                            </label>
+
+                            <label class="list-group-item d-flex gap-3 align-items-center">
+                                {{ form.accessible_toilet }}
+                                <div>
+                                    <strong class="text-dark d-block">Accessible Toilet / Restroom</strong>
+                                    <small class="text-muted">Equipped with grab bars, anti-slip flooring, and low washbasin.</small>
+                                </div>
+                            </label>
+
+                            <label class="list-group-item d-flex gap-3 align-items-center">
+                                {{ form.parking_available }}
+                                <div>
+                                    <strong class="text-dark d-block">Designated Accessible Parking / Drop-off</strong>
+                                    <small class="text-muted">Clear area close to primary entrance for emergency and disability vehicles.</small>
+                                </div>
+                            </label>
+
+                            <label class="list-group-item d-flex gap-3 align-items-center">
+                                {{ form.waiting_area }}
+                                <div>
+                                    <strong class="text-dark d-block">Covered Waiting Area with Seating</strong>
+                                    <small class="text-muted">Shaded benches, ventilation, and drinking water availability.</small>
+                                </div>
+                            </label>
+                        </div>
+
+                        <div class="mb-4">
+                            <label class="form-label fw-semibold small text-secondary">Specific Accessibility Notes</label>
+                            {{ form.notes }}
+                        </div>
+
+                        <div class="d-flex justify-content-end gap-2">
+                            <a href="{% url 'facilities:facility_detail' facility.pk %}" class="btn btn-outline-secondary">Cancel</a>
+                            <button type="submit" class="btn btn-success fw-semibold px-4">
+                                <i class="bi bi-save me-1"></i> Save Accessibility Info
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

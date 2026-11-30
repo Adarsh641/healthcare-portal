@@ -1,0 +1,94 @@
+{% extends 'base.html' %}
+
+{% block title %}Book Consultation Appointment - {{ facility.name }}{% endblock %}
+
+{% block content %}
+<div class="container my-4">
+    <!-- Breadcrumb -->
+    <nav aria-label="breadcrumb" class="mb-3">
+        <ol class="breadcrumb small">
+            <li class="breadcrumb-item"><a href="{% url 'core:home' %}">Home</a></li>
+            <li class="breadcrumb-item"><a href="{% url 'facilities:facility_list' %}">Facilities</a></li>
+            <li class="breadcrumb-item"><a href="{% url 'facilities:facility_detail' facility.pk %}">{{ facility.name }}</a></li>
+            <li class="breadcrumb-item active" aria-current="page">Book Appointment</li>
+        </ol>
+    </nav>
+
+    <div class="row justify-content-center">
+        <div class="col-lg-8">
+            <div class="card shadow-sm border-0">
+                <div class="card-header bg-white py-3 border-bottom">
+                    <span class="badge bg-primary mb-1"><i class="bi bi-calendar-check me-1"></i>OPD & Clinical Services</span>
+                    <h4 class="fw-bold mb-0 text-dark">Book Healthcare Appointment & Token</h4>
+                </div>
+                <div class="card-body p-4">
+
+                    <!-- Facility Context -->
+                    <div class="p-3 bg-light rounded mb-4">
+                        <div class="d-flex justify-content-between align-items-center">
+                            <div>
+                                <span class="badge bg-primary-subtle text-primary border mb-1">{{ facility.facility_type }}</span>
+                                <h5 class="fw-bold mb-1 text-dark">{{ facility.name }}</h5>
+                                <div class="small text-muted">
+                                    <i class="bi bi-geo-alt-fill text-danger me-1"></i>{{ facility.district }} &bull; PIN: {{ facility.pincode }} &bull; {{ facility.operating_hours }}
+                                </div>
+                            </div>
+                            <a href="{% url 'facilities:facility_detail' facility.pk %}" class="btn btn-sm btn-outline-secondary">
+                                View Profile
+                            </a>
+                        </div>
+                    </div>
+
+                    <form method="post" novalidate>
+                        {% csrf_token %}
+
+                        {% if form.non_field_errors %}
+                            <div class="alert alert-danger py-2 small">
+                                {% for error in form.non_field_errors %}
+                                    <div>{{ error }}</div>
+                                {% endfor %}
+                            </div>
+                        {% endif %}
+
+                        <div class="mb-3">
+                            <label class="form-label fw-semibold small text-secondary">Select Healthcare Service *</label>
+                            {{ form.service }}
+                            <div class="form-text small">Choose the clinical OPD department or medical service needed.</div>
+                            {% if form.service.errors %}
+                                <div class="text-danger small mt-1">{{ form.service.errors.0 }}</div>
+                            {% endif %}
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label fw-semibold small text-secondary">Select Available Date & Time Slot *</label>
+                            {{ form.slot }}
+                            <div class="form-text small">Only active future slots with open patient capacity are displayed.</div>
+                            {% if form.slot.errors %}
+                                <div class="text-danger small mt-1">{{ form.slot.errors.0 }}</div>
+                            {% endif %}
+                        </div>
+
+                        <div class="mb-4">
+                            <label class="form-label fw-semibold small text-secondary">Optional Remarks / Reason for Visit</label>
+                            {{ form.citizen_notes }}
+                            <div class="form-text small text-muted">
+                                You may describe general symptoms (e.g. fever for 2 days, routine blood pressure review). Do not enter Aadhaar or sensitive diagnostic reports.
+                            </div>
+                            {% if form.citizen_notes.errors %}
+                                <div class="text-danger small mt-1">{{ form.citizen_notes.errors.0 }}</div>
+                            {% endif %}
+                        </div>
+
+                        <div class="d-flex justify-content-end gap-2 pt-2 border-top">
+                            <a href="{% url 'facilities:facility_detail' facility.pk %}" class="btn btn-outline-secondary">Cancel</a>
+                            <button type="submit" class="btn btn-primary fw-semibold px-4">
+                                <i class="bi bi-check-circle-fill me-1"></i> Confirm Appointment & Generate Token
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

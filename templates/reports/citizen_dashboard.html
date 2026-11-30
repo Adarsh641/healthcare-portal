@@ -1,0 +1,146 @@
+{% extends 'base.html' %}
+
+{% block title %}Citizen Dashboard - Public Healthcare Portal{% endblock %}
+
+{% block content %}
+<div class="container my-4">
+    <!-- Header -->
+    <div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-2">
+        <div>
+            <h2 class="fw-bold mb-1"><i class="bi bi-person-circle text-primary me-2"></i>Citizen Health Desk</h2>
+            <p class="text-muted mb-0">Welcome, <strong>{{ user.profile.full_name|default:user.username }}</strong>. Track your submitted quality reports and healthcare feedback.</p>
+        </div>
+        <div class="d-flex gap-2">
+            <a href="{% url 'appointments:my_appointments' %}" class="btn btn-outline-success btn-sm fw-semibold">
+                <i class="bi bi-calendar-check me-1"></i> My Appointments
+            </a>
+            <a href="{% url 'facilities:facility_list' %}" class="btn btn-outline-primary btn-sm fw-semibold">
+                <i class="bi bi-search me-1"></i> Find Facility
+            </a>
+            <a href="{% url 'reports:report_submit' %}" class="btn btn-danger btn-sm fw-semibold">
+                <i class="bi bi-plus-circle me-1"></i> Lodge Grievance
+            </a>
+        </div>
+    </div>
+
+    <!-- Stat Cards -->
+    <div class="row g-4 mb-4">
+        <div class="col-md-3 col-6">
+            <div class="card p-3 stat-card shadow-sm h-100">
+                <div class="fs-4 fw-bold text-primary mb-1">{{ total_count }}</div>
+                <div class="small fw-semibold text-dark">Total Reports Submitted</div>
+                <small class="text-muted">Lifetime grievances logged</small>
+            </div>
+        </div>
+        <div class="col-md-3 col-6">
+            <div class="card p-3 stat-card stat-amber shadow-sm h-100">
+                <div class="fs-4 fw-bold text-warning mb-1">{{ new_count }}</div>
+                <div class="small fw-semibold text-dark">New / Pending Review</div>
+                <small class="text-muted">Awaiting administrator assignment</small>
+            </div>
+        </div>
+        <div class="col-md-3 col-6">
+            <div class="card p-3 stat-card stat-purple shadow-sm h-100">
+                <div class="fs-4 fw-bold text-info mb-1">{{ in_progress_count }}</div>
+                <div class="small fw-semibold text-dark">Under Active Investigation</div>
+                <small class="text-muted">Assigned to facility officers</small>
+            </div>
+        </div>
+        <div class="col-md-3 col-6">
+            <div class="card p-3 stat-card stat-green shadow-sm h-100">
+                <div class="fs-4 fw-bold text-success mb-1">{{ resolved_count }}</div>
+                <div class="small fw-semibold text-dark">Resolved & Addressed</div>
+                <small class="text-muted">Corrective actions completed</small>
+            </div>
+        </div>
+    </div>
+
+    <div class="row g-4">
+        <!-- Recent Reports List -->
+        <div class="col-lg-8">
+            <div class="card shadow-sm border-0">
+                <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
+                    <h5 class="fw-bold mb-0 text-dark"><i class="bi bi-journal-text text-primary me-2"></i>My Recent Reports</h5>
+                    <a href="{% url 'reports:citizen_report_list' %}" class="btn btn-sm btn-outline-primary fw-semibold">
+                        View All <i class="bi bi-arrow-right"></i>
+                    </a>
+                </div>
+                <div class="card-body p-0">
+                    <div class="table-responsive">
+                        <table class="table table-hover align-middle mb-0">
+                            <thead class="table-light small">
+                                <tr>
+                                    <th>Ref Number</th>
+                                    <th>Facility</th>
+                                    <th>Category</th>
+                                    <th>Date</th>
+                                    <th>Status</th>
+                                    <th>Action</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for r in recent_reports %}
+                                    <tr>
+                                        <td>
+                                            <a href="{% url 'reports:report_detail' r.reference_number %}" class="fw-bold text-decoration-none">
+                                                {{ r.reference_number }}
+                                            </a>
+                                        </td>
+                                        <td class="small">{{ r.facility.name }}</td>
+                                        <td class="small"><span class="badge bg-light text-dark border">{{ r.category.name }}</span></td>
+                                        <td class="small text-muted">{{ r.created_at|date:"d M Y" }}</td>
+                                        <td>
+                                            <span class="badge bg-{{ r.status_badge_class }}">{{ r.status }}</span>
+                                        </td>
+                                        <td>
+                                            <a href="{% url 'reports:report_detail' r.reference_number %}" class="btn btn-sm btn-outline-secondary">
+                                                Track
+                                            </a>
+                                        </td>
+                                    </tr>
+                                {% empty %}
+                                    <tr>
+                                        <td colspan="6" class="text-center py-4 text-muted">
+                                            <i class="bi bi-journal-check fs-2 text-muted mb-2 d-block"></i>
+                                            <p class="mb-2">You haven't submitted any healthcare reports yet.</p>
+                                            <a href="{% url 'reports:report_submit' %}" class="btn btn-sm btn-primary">Lodge Your First Report</a>
+                                        </td>
+                                    </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Recent Alerts / Notifications -->
+        <div class="col-lg-4">
+            <div class="card shadow-sm border-0">
+                <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
+                    <h5 class="fw-bold mb-0 text-dark"><i class="bi bi-bell-fill text-warning me-2"></i>Recent Alerts</h5>
+                    <a href="{% url 'reports:notifications' %}" class="small text-primary text-decoration-none">View All</a>
+                </div>
+                <div class="card-body p-0">
+                    <div class="list-group list-group-flush">
+                        {% for n in notifications %}
+                            <div class="list-group-item p-3 {% if not n.is_read %}bg-light{% endif %}">
+                                <div class="d-flex justify-content-between align-items-start mb-1">
+                                    <strong class="small text-dark">{{ n.title }}</strong>
+                                    <small class="text-muted">{{ n.created_at|timesince }} ago</small>
+                                </div>
+                                <p class="small text-muted mb-0">{{ n.message }}</p>
+                            </div>
+                        {% empty %}
+                            <div class="p-4 text-center text-muted small">
+                                <i class="bi bi-bell-slash fs-3 text-muted mb-1 d-block"></i>
+                                No notifications at this time.
+                            </div>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,193 @@
+{% extends 'base.html' %}
+
+{% block title %}Healthcare Facilities Directory - Public Healthcare Portal{% endblock %}
+
+{% block content %}
+<div class="container my-4">
+    <!-- Header -->
+    <div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-2">
+        <div>
+            <h2 class="fw-bold mb-1"><i class="bi bi-hospital text-primary me-2"></i>Public Healthcare Facilities Directory</h2>
+            <p class="text-muted mb-0">Search and verify government healthcare centres, accessibility features, and stock availability.</p>
+        </div>
+        {% if user.is_authenticated and current_user_role in 'Health Administrator,System Administrator' or user.is_superuser %}
+            <a href="{% url 'dashboard:admin_facility_create' %}" class="btn btn-primary btn-sm fw-semibold">
+                <i class="bi bi-plus-circle me-1"></i> Add Facility
+            </a>
+        {% endif %}
+    </div>
+
+    <!-- Search & Filter Card -->
+    <div class="card p-3 mb-4 shadow-sm border-0 bg-white">
+        <form method="get" class="row g-3">
+            <div class="col-md-5">
+                <label class="form-label small fw-semibold text-secondary">Search Location or Facility</label>
+                <div class="input-group">
+                    <span class="input-group-text bg-light"><i class="bi bi-search"></i></span>
+                    <input type="text" name="q" class="form-control" placeholder="Search by name, village, block, district, or PIN" value="{{ query }}">
+                </div>
+            </div>
+            <div class="col-md-3">
+                <label class="form-label small fw-semibold text-secondary">Facility Level</label>
+                <select name="type" class="form-select">
+                    <option value="">All Facility Types</option>
+                    {% for ftype_code, ftype_label in facility_types %}
+                        <option value="{{ ftype_code }}" {% if selected_type == ftype_code %}selected{% endif %}>
+                            {{ ftype_label }}
+                        </option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-2">
+                <label class="form-label small fw-semibold text-secondary">District</label>
+                <select name="district" class="form-select">
+                    <option value="">All Districts</option>
+                    {% for dist in districts %}
+                        <option value="{{ dist }}" {% if selected_district == dist %}selected{% endif %}>{{ dist }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-2 d-flex align-items-end gap-2">
+                <button type="submit" class="btn btn-primary w-100 fw-semibold">
+                    <i class="bi bi-funnel-fill me-1"></i> Filter
+                </button>
+                {% if query or selected_type or selected_district %}
+                    <a href="{% url 'facilities:facility_list' %}" class="btn btn-outline-secondary" title="Clear Filters">
+                        <i class="bi bi-arrow-counterclockwise"></i>
+                    </a>
+                {% endif %}
+            </div>
+        </form>
+    </div>
+
+    <!-- Total count tag -->
+    <div class="d-flex justify-content-between align-items-center mb-3 text-muted small">
+        <span>Showing <strong>{{ facilities|length }}</strong> of <strong>{{ total_count }}</strong> facility records found</span>
+    </div>
+
+    <!-- Facilities Grid -->
+    <div class="row g-4 mb-4">
+        {% for facility in facilities %}
+            <div class="col-lg-4 col-md-6">
+                <div class="card h-100 card-hover shadow-sm">
+                    <div class="card-body d-flex flex-column">
+                        <div class="d-flex justify-content-between align-items-start mb-2">
+                            <span class="badge bg-primary-subtle text-primary border border-primary-subtle fw-semibold">
+                                {{ facility.facility_type }}
+                            </span>
+                            <span class="text-muted small"><i class="bi bi-geo-alt"></i> {{ facility.district }}</span>
+                        </div>
+
+                        <h5 class="fw-bold mb-2">
+                            <a href="{% url 'facilities:facility_detail' facility.pk %}" class="text-decoration-none text-dark">
+                                {{ facility.name }}
+                            </a>
+                        </h5>
+
+                        <div class="text-muted small mb-3">
+                            <div><i class="bi bi-geo me-1"></i>
+                                {% if facility.village %}Vill: {{ facility.village }}, {% endif %}
+                                {% if facility.block %}Block: {{ facility.block }}, {% endif %}
+                                PIN: {{ facility.pincode }}
+                            </div>
+                            <div><i class="bi bi-telephone me-1"></i> {{ facility.contact_number }}</div>
+                            <div><i class="bi bi-clock me-1"></i> {{ facility.operating_hours }}</div>
+                        </div>
+
+                        <!-- Accessibility Badges -->
+                        <div class="mb-3">
+                            <span class="small fw-semibold text-secondary d-block mb-1">Accessibility:</span>
+                            <div class="d-flex flex-wrap gap-1">
+                                {% if facility.accessibility.ramp_available %}
+                                    <span class="acc-tag acc-yes" title="Ramp Available"><i class="bi bi-check-lg"></i> Ramp</span>
+                                {% else %}
+                                    <span class="acc-tag acc-no" title="No Ramp"><i class="bi bi-x-lg"></i> Ramp</span>
+                                {% endif %}
+
+                                {% if facility.accessibility.wheelchair_accessible %}
+                                    <span class="acc-tag acc-yes" title="Wheelchair Accessible"><i class="bi bi-check-lg"></i> Wheelchair</span>
+                                {% else %}
+                                    <span class="acc-tag acc-no" title="Not Wheelchair Accessible"><i class="bi bi-x-lg"></i> Wheelchair</span>
+                                {% endif %}
+
+                                {% if facility.accessibility.accessible_toilet %}
+                                    <span class="acc-tag acc-yes" title="Accessible Toilet"><i class="bi bi-check-lg"></i> Toilet</span>
+                                {% endif %}
+                            </div>
+                        </div>
+
+                        <!-- Live Availability snapshot -->
+                        <div class="mt-auto pt-3 border-top">
+                            <div class="d-flex justify-content-between align-items-center small mb-2">
+                                <span class="text-secondary fw-semibold">Medicines:</span>
+                                {% if facility.latest_availability %}
+                                    {% if facility.latest_availability.medicine_status == 'Available' %}
+                                        <span class="badge badge-available">In Stock</span>
+                                    {% elif facility.latest_availability.medicine_status == 'Limited' %}
+                                        <span class="badge badge-limited">Limited Supply</span>
+                                    {% else %}
+                                        <span class="badge badge-unavailable">Shortage / Out</span>
+                                    {% endif %}
+                                {% else %}
+                                    <span class="badge bg-secondary-subtle text-secondary">No status reported</span>
+                                {% endif %}
+                            </div>
+
+                            <div class="d-flex justify-content-between align-items-center">
+                                <a href="{% url 'facilities:facility_detail' facility.pk %}" class="btn btn-outline-primary btn-sm fw-semibold">
+                                    View Full Profile <i class="bi bi-arrow-right"></i>
+                                </a>
+                                <a href="{% url 'reports:report_submit' %}?facility={{ facility.pk }}" class="btn btn-outline-danger btn-sm" title="Report issue at this health centre">
+                                    <i class="bi bi-flag"></i> Report
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        {% empty %}
+            <div class="col-12">
+                <div class="empty-state">
+                    <i class="bi bi-hospital fs-1 text-muted mb-3 d-block"></i>
+                    <h5 class="fw-bold">No Healthcare Facilities Found</h5>
+                    <p class="text-muted mb-3">No facilities matched your current search filters. Try adjusting keywords or clearing filters.</p>
+                    <a href="{% url 'facilities:facility_list' %}" class="btn btn-primary btn-sm">Clear All Filters</a>
+                </div>
+            </div>
+        {% endfor %}
+    </div>
+
+    <!-- Pagination -->
+    {% if page_obj.has_other_pages %}
+        <nav aria-label="Page navigation" class="d-flex justify-content-center">
+            <ul class="pagination">
+                {% if page_obj.has_previous %}
+                    <li class="page-item">
+                        <a class="page-link" href="?page={{ page_obj.previous_page_number }}{% if query %}&q={{ query }}{% endif %}{% if selected_type %}&type={{ selected_type }}{% endif %}{% if selected_district %}&district={{ selected_district }}{% endif %}">&laquo; Previous</a>
+                    </li>
+                {% else %}
+                    <li class="page-item disabled"><span class="page-link">&laquo; Previous</span></li>
+                {% endif %}
+
+                {% for p in page_obj.paginator.page_range %}
+                    {% if p == page_obj.number %}
+                        <li class="page-item active"><span class="page-link">{{ p }}</span></li>
+                    {% else %}
+                        <li class="page-item">
+                            <a class="page-link" href="?page={{ p }}{% if query %}&q={{ query }}{% endif %}{% if selected_type %}&type={{ selected_type }}{% endif %}{% if selected_district %}&district={{ selected_district }}{% endif %}">{{ p }}</a>
+                        </li>
+                    {% endif %}
+                {% endfor %}
+
+                {% if page_obj.has_next %}
+                    <li class="page-item">
+                        <a class="page-link" href="?page={{ page_obj.next_page_number }}{% if query %}&q={{ query }}{% endif %}{% if selected_type %}&type={{ selected_type }}{% endif %}{% if selected_district %}&district={{ selected_district }}{% endif %}">Next &raquo;</a>
+                    </li>
+                {% else %}
+                    <li class="page-item disabled"><span class="page-link">Next &raquo;</span></li>
+                {% endif %}
+            </ul>
+        </nav>
+    {% endif %}
+</div>
+{% endblock %}

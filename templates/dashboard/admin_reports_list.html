@@ -1,0 +1,154 @@
+{% extends 'base.html' %}
+
+{% block title %}Report Management Console - Public Healthcare Portal{% endblock %}
+
+{% block content %}
+<div class="container my-4">
+    <!-- Header -->
+    <div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-2">
+        <div>
+            <h2 class="fw-bold mb-1"><i class="bi bi-inbox-fill text-primary me-2"></i>District Grievance & Quality Reports Console</h2>
+            <p class="text-muted mb-0">Review citizen reports, assign local medical officers, and track corrective action.</p>
+        </div>
+        <span class="badge bg-light text-dark border px-3 py-2 fs-6">
+            Total Matches: <strong>{{ total_count }}</strong>
+        </span>
+    </div>
+
+    <!-- Filter Card -->
+    <div class="card p-3 mb-4 shadow-sm border-0 bg-white">
+        <form method="get" class="row g-3">
+            <div class="col-md-3">
+                <label class="form-label small fw-semibold text-secondary">Search Query</label>
+                <div class="input-group">
+                    <span class="input-group-text bg-light"><i class="bi bi-search"></i></span>
+                    <input type="text" name="q" class="form-control" placeholder="Ref no., citizen, or text" value="{{ q }}">
+                </div>
+            </div>
+
+            <div class="col-md-2">
+                <label class="form-label small fw-semibold text-secondary">Status</label>
+                <select name="status" class="form-select">
+                    <option value="">All Statuses</option>
+                    {% for st_code, st_label in statuses %}
+                        <option value="{{ st_code }}" {% if status_filter == st_code %}selected{% endif %}>{{ st_label }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <div class="col-md-2">
+                <label class="form-label small fw-semibold text-secondary">Category</label>
+                <select name="category" class="form-select">
+                    <option value="">All Categories</option>
+                    {% for cat in categories %}
+                        <option value="{{ cat.id }}" {% if selected_category == cat.id|stringformat:"s" %}selected{% endif %}>{{ cat.name }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <div class="col-md-2">
+                <label class="form-label small fw-semibold text-secondary">Facility</label>
+                <select name="facility" class="form-select">
+                    <option value="">All Facilities</option>
+                    {% for fac in facilities %}
+                        <option value="{{ fac.id }}" {% if selected_facility == fac.id|stringformat:"s" %}selected{% endif %}>{{ fac.name }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <div class="col-md-3 d-flex align-items-end gap-2">
+                <button type="submit" class="btn btn-primary w-100 fw-semibold">
+                    <i class="bi bi-funnel"></i> Apply Filter
+                </button>
+                {% if q or status_filter or selected_category or selected_facility or selected_district or date_from or date_to %}
+                    <a href="{% url 'dashboard:admin_reports_list' %}" class="btn btn-outline-secondary" title="Clear Filters">
+                        <i class="bi bi-arrow-counterclockwise"></i>
+                    </a>
+                {% endif %}
+            </div>
+        </form>
+    </div>
+
+    <!-- Reports Table -->
+    <div class="card shadow-sm border-0">
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead class="table-light small">
+                        <tr>
+                            <th>Ref Number</th>
+                            <th>Facility</th>
+                            <th>Category</th>
+                            <th>Citizen</th>
+                            <th>Status</th>
+                            <th>Assigned Staff</th>
+                            <th>Created On</th>
+                            <th>Action</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for r in reports %}
+                            <tr>
+                                <td>
+                                    <a href="{% url 'reports:report_detail' r.reference_number %}" class="fw-bold text-decoration-none">
+                                        {{ r.reference_number }}
+                                    </a>
+                                </td>
+                                <td>
+                                    <strong>{{ r.facility.name }}</strong>
+                                    <div class="small text-muted">{{ r.facility.district }}</div>
+                                </td>
+                                <td><span class="badge bg-light text-dark border">{{ r.category.name }}</span></td>
+                                <td class="small">
+                                    {{ r.citizen.profile.full_name|default:r.citizen.username }}
+                                    <div class="text-muted">{{ r.citizen.username }}</div>
+                                </td>
+                                <td><span class="badge bg-{{ r.status_badge_class }}">{{ r.status }}</span></td>
+                                <td class="small">
+                                    {% if r.assigned_to %}
+                                        <span class="text-dark fw-semibold">{{ r.assigned_to.username }}</span>
+                                    {% else %}
+                                        <span class="badge bg-warning-subtle text-dark border">Unassigned</span>
+                                    {% endif %}
+                                </td>
+                                <td class="small text-muted">{{ r.created_at|date:"d M Y" }}</td>
+                                <td>
+                                    <a href="{% url 'dashboard:admin_report_manage' r.pk %}" class="btn btn-sm btn-outline-primary">
+                                        <i class="bi bi-gear-fill me-1"></i> Manage
+                                    </a>
+                                </td>
+                            </tr>
+                        {% empty %}
+                            <tr>
+                                <td colspan="8" class="text-center py-5 text-muted">
+                                    <i class="bi bi-inbox fs-2 text-muted mb-2 d-block"></i>
+                                    No grievance reports matched your selected filter criteria.
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- Pagination -->
+    {% if page_obj.has_other_pages %}
+        <nav aria-label="Page navigation" class="d-flex justify-content-center mt-4">
+            <ul class="pagination">
+                {% if page_obj.has_previous %}
+                    <li class="page-item"><a class="page-link" href="?page={{ page_obj.previous_page_number }}{% if q %}&q={{ q }}{% endif %}{% if status_filter %}&status={{ status_filter }}{% endif %}{% if selected_category %}&category={{ selected_category }}{% endif %}{% if selected_facility %}&facility={{ selected_facility }}{% endif %}">&laquo; Previous</a></li>
+                {% endif %}
+                {% for p in page_obj.paginator.page_range %}
+                    <li class="page-item {% if p == page_obj.number %}active{% endif %}">
+                        <a class="page-link" href="?page={{ p }}{% if q %}&q={{ q }}{% endif %}{% if status_filter %}&status={{ status_filter }}{% endif %}{% if selected_category %}&category={{ selected_category }}{% endif %}{% if selected_facility %}&facility={{ selected_facility }}{% endif %}">{{ p }}</a>
+                    </li>
+                {% endfor %}
+                {% if page_obj.has_next %}
+                    <li class="page-item"><a class="page-link" href="?page={{ page_obj.next_page_number }}{% if q %}&q={{ q }}{% endif %}{% if status_filter %}&status={{ status_filter }}{% endif %}{% if selected_category %}&category={{ selected_category }}{% endif %}{% if selected_facility %}&facility={{ selected_facility }}{% endif %}">Next &raquo;</a></li>
+                {% endif %}
+            </ul>
+        </nav>
+    {% endif %}
+</div>
+{% endblock %}

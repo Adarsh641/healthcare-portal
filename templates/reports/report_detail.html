@@ -1,0 +1,209 @@
+{% extends 'base.html' %}
+
+{% block title %}Report {{ report.reference_number }} - Public Healthcare Portal{% endblock %}
+
+{% block content %}
+<div class="container my-4">
+    <!-- Breadcrumb -->
+    <nav aria-label="breadcrumb" class="mb-3">
+        <ol class="breadcrumb small">
+            <li class="breadcrumb-item"><a href="{% url 'core:home' %}">Home</a></li>
+            {% if current_user_role == 'Citizen' %}
+                <li class="breadcrumb-item"><a href="{% url 'reports:citizen_report_list' %}">My Reports</a></li>
+            {% elif current_user_role == 'Facility Staff' %}
+                <li class="breadcrumb-item"><a href="{% url 'dashboard:staff_dashboard' %}">Staff Desk</a></li>
+            {% else %}
+                <li class="breadcrumb-item"><a href="{% url 'dashboard:admin_reports_list' %}">Reports Management</a></li>
+            {% endif %}
+            <li class="breadcrumb-item active" aria-current="page">{{ report.reference_number }}</li>
+        </ol>
+    </nav>
+
+    <div class="row g-4">
+        <!-- Main Report Overview & Timeline -->
+        <div class="col-lg-8">
+            <!-- Header Card -->
+            <div class="card shadow-sm border-0 mb-4">
+                <div class="card-body p-4">
+                    <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-3">
+                        <div>
+                            <span class="badge bg-secondary-subtle text-dark border me-1">{{ report.category.name }}</span>
+                            <span class="badge bg-{{ report.status_badge_class }} fs-6 px-3 py-1">{{ report.status }}</span>
+                            <h3 class="fw-bold text-dark mt-2 mb-1">Report #{{ report.reference_number }}</h3>
+                            <div class="text-muted small">
+                                Lodged on {{ report.created_at|date:"d M Y, h:i A" }}
+                                &bull; Incident Date: <strong>{{ report.incident_date|date:"d M Y" }}</strong>
+                            </div>
+                        </div>
+
+                        {% if user_is_staff_or_admin and current_user_role in 'Health Administrator,System Administrator' or user.is_superuser %}
+                            <a href="{% url 'dashboard:admin_report_manage' report.pk %}" class="btn btn-sm btn-outline-primary fw-semibold">
+                                <i class="bi bi-gear-fill me-1"></i> Admin Reassign / Manage
+                            </a>
+                        {% endif %}
+                    </div>
+
+                    <!-- Facility Context Box -->
+                    <div class="p-3 bg-light rounded mb-4 d-flex justify-content-between align-items-center">
+                        <div>
+                            <span class="text-secondary small fw-semibold d-block">Reported Healthcare Facility:</span>
+                            <a href="{% url 'facilities:facility_detail' report.facility.pk %}" class="fw-bold text-dark fs-5 text-decoration-none">
+                                <i class="bi bi-hospital text-primary me-1"></i> {{ report.facility.name }}
+                            </a>
+                            <div class="small text-muted">{{ report.facility.district }} &bull; {{ report.facility.facility_type }}</div>
+                        </div>
+                        <a href="{% url 'facilities:facility_detail' report.facility.pk %}" class="btn btn-sm btn-outline-secondary">
+                            View Facility
+                        </a>
+                    </div>
+
+                    <!-- Detailed Description -->
+                    <div class="mb-4">
+                        <h6 class="fw-bold text-dark mb-2"><i class="bi bi-file-text me-1 text-primary"></i>Citizen's Description of Issue:</h6>
+                        <div class="p-3 bg-white border rounded text-secondary" style="white-space: pre-line;">
+                            {{ report.description }}
+                        </div>
+                    </div>
+
+                    <!-- Photo Evidence if uploaded -->
+                    {% if report.photo %}
+                        <div class="mb-3">
+                            <h6 class="fw-bold text-dark mb-2"><i class="bi bi-image me-1 text-primary"></i>Photo Attachment / Verification:</h6>
+                            <div class="border rounded p-2 d-inline-block bg-light">
+                                <a href="{{ report.photo.url }}" target="_blank" title="Click to view full image">
+                                    <img src="{{ report.photo.url }}" alt="Report attachment" class="img-fluid rounded" style="max-height: 250px;">
+                                </a>
+                                <div class="mt-1 small text-muted text-center">
+                                    <a href="{{ report.photo.url }}" target="_blank" class="text-decoration-none">
+                                        <i class="bi bi-arrows-fullscreen me-1"></i> Open full-size image
+                                    </a>
+                                </div>
+                            </div>
+                        </div>
+                    {% endif %}
+                </div>
+            </div>
+
+            <!-- Resolution & Updates Timeline -->
+            <div class="card shadow-sm border-0 mb-4">
+                <div class="card-header bg-white py-3">
+                    <h5 class="fw-bold mb-0 text-dark"><i class="bi bi-clock-history text-primary me-2"></i>Action & Progress Timeline</h5>
+                </div>
+                <div class="card-body p-4">
+                    <div class="timeline">
+                        {% for update in updates %}
+                            <div class="timeline-item {% if not update.is_visible_to_citizen %}internal{% endif %}">
+                                <div class="d-flex flex-wrap justify-content-between align-items-baseline mb-1">
+                                    <div>
+                                        <strong class="text-dark">
+                                            {{ update.updated_by.get_full_name|default:update.updated_by.username|default:"System" }}
+                                        </strong>
+                                        {% if update.updated_by.profile.role %}
+                                            <span class="badge bg-secondary-subtle text-secondary ms-1">{{ update.updated_by.profile.role }}</span>
+                                        {% endif %}
+
+                                        {% if not update.is_visible_to_citizen %}
+                                            <span class="badge bg-dark-subtle text-dark border ms-1" title="Hidden from citizen view">
+                                                <i class="bi bi-lock-fill"></i> Staff Internal Note
+                                            </span>
+                                        {% endif %}
+                                    </div>
+                                    <small class="text-muted">{{ update.created_at|date:"d M Y, h:i A" }}</small>
+                                </div>
+
+                                {% if update.new_status and update.new_status != update.old_status %}
+                                    <div class="small mb-1">
+                                        Status transition:
+                                        {% if update.old_status %}<span class="badge bg-secondary">{{ update.old_status }}</span> &rarr;{% endif %}
+                                        <span class="badge bg-primary">{{ update.new_status }}</span>
+                                    </div>
+                                {% endif %}
+
+                                <p class="text-secondary small mb-0 mt-1">{{ update.message }}</p>
+                            </div>
+                        {% empty %}
+                            <div class="text-muted small">No progress remarks recorded yet.</div>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Sidebar: Meta Details & Staff Update Form -->
+        <div class="col-lg-4">
+            <!-- Details Card -->
+            <div class="card shadow-sm border-0 mb-4">
+                <div class="card-header bg-white py-3">
+                    <h6 class="fw-bold mb-0 text-dark"><i class="bi bi-info-circle me-1 text-primary"></i>Report Meta</h6>
+                </div>
+                <div class="card-body small">
+                    <div class="mb-2 d-flex justify-content-between">
+                        <span class="text-secondary">Assigned Handler:</span>
+                        <span class="fw-semibold text-dark">
+                            {% if report.assigned_to %}
+                                {{ report.assigned_to.get_full_name|default:report.assigned_to.username }}
+                            {% else %}
+                                <span class="text-muted fst-italic">Pending Assignment</span>
+                            {% endif %}
+                        </span>
+                    </div>
+                    <div class="mb-2 d-flex justify-content-between">
+                        <span class="text-secondary">Submitted By:</span>
+                        <span class="fw-semibold text-dark">
+                            {% if user_is_staff_or_admin %}
+                                {{ report.citizen.get_full_name|default:report.citizen.username }} ({{ report.citizen.email }})
+                            {% else %}
+                                {{ report.citizen.username }}
+                            {% endif %}
+                        </span>
+                    </div>
+                    <div class="mb-2 d-flex justify-content-between">
+                        <span class="text-secondary">Current Status:</span>
+                        <span class="badge bg-{{ report.status_badge_class }}">{{ report.status }}</span>
+                    </div>
+                    <div class="d-flex justify-content-between">
+                        <span class="text-secondary">Last Updated:</span>
+                        <span class="text-muted">{{ report.updated_at|date:"d M Y, h:i A" }}</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Staff / Admin Action Card -->
+            {% if user_is_staff_or_admin and update_form %}
+                <div class="card shadow-sm border-primary">
+                    <div class="card-header bg-primary text-white py-3">
+                        <h6 class="fw-bold mb-0"><i class="bi bi-reply-fill me-1"></i>Post Official Action / Update</h6>
+                    </div>
+                    <div class="card-body p-3">
+                        <form method="post">
+                            {% csrf_token %}
+
+                            <div class="mb-3">
+                                <label class="form-label small fw-semibold text-secondary">Update Status</label>
+                                {{ update_form.new_status }}
+                            </div>
+
+                            <div class="mb-3">
+                                <label class="form-label small fw-semibold text-secondary">Action Taken / Remarks *</label>
+                                {{ update_form.message }}
+                            </div>
+
+                            <div class="form-check mb-3">
+                                {{ update_form.is_visible_to_citizen }}
+                                <label class="form-check-label small" for="{{ update_form.is_visible_to_citizen.id_for_label }}">
+                                    Visible to Citizen
+                                </label>
+                                <div class="form-text small">Uncheck if this is an internal staff memo or preliminary enquiry note.</div>
+                            </div>
+
+                            <button type="submit" class="btn btn-primary w-100 fw-semibold btn-sm py-2">
+                                <i class="bi bi-check2-circle me-1"></i> Record Update & Notify
+                            </button>
+                        </form>
+                    </div>
+                </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}

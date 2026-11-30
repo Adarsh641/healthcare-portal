@@ -1,0 +1,134 @@
+{% extends 'base.html' %}
+
+{% block title %}My In-App Notifications - Public Healthcare Portal{% endblock %}
+
+{% block content %}
+<div class="container my-4">
+    <div class="row justify-content-center">
+        <div class="col-lg-9">
+            <!-- Header Card -->
+            <div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-2">
+                <div>
+                    <h2 class="fw-bold mb-1"><i class="bi bi-bell-fill text-primary me-2"></i>In-App Notifications</h2>
+                    <p class="text-muted mb-0">Live status alerts for your submitted healthcare grievances and booked clinical appointments.</p>
+                </div>
+                {% if unread_count > 0 %}
+                    <a href="{% url 'reports:mark_all_notifications_read' %}" class="btn btn-outline-secondary btn-sm fw-semibold">
+                        <i class="bi bi-check2-all me-1"></i> Mark All as Read ({{ unread_count }})
+                    </a>
+                {% endif %}
+            </div>
+
+            <!-- Filter Pills -->
+            <div class="card p-3 mb-4 shadow-sm border-0 bg-white">
+                <div class="d-flex flex-wrap align-items-center gap-2">
+                    <span class="small fw-semibold text-secondary me-2"><i class="bi bi-funnel"></i> Filter:</span>
+                    <a href="{% url 'reports:notifications' %}" class="btn btn-sm {% if not selected_type and not selected_status %}btn-primary{% else %}btn-outline-secondary{% endif %}">
+                        All
+                    </a>
+                    <a href="?status=unread{% if selected_type %}&type={{ selected_type }}{% endif %}" class="btn btn-sm {% if selected_status == 'unread' %}btn-danger{% else %}btn-outline-danger{% endif %}">
+                        Unread Only {% if unread_count > 0 %}<span class="badge bg-white text-danger ms-1">{{ unread_count }}</span>{% endif %}
+                    </a>
+                    {% for t_code, t_label in notification_types %}
+                        <a href="?type={{ t_code }}{% if selected_status %}&status={{ selected_status }}{% endif %}" class="btn btn-sm {% if selected_type == t_code %}btn-primary{% else %}btn-outline-secondary{% endif %}">
+                            {{ t_label }}
+                        </a>
+                    {% endfor %}
+                </div>
+            </div>
+
+            <!-- Notifications List -->
+            <div class="card shadow-sm border-0">
+                <div class="card-body p-0">
+                    <div class="list-group list-group-flush">
+                        {% for n in notifications %}
+                            <div class="list-group-item p-3 p-md-4 {% if not n.is_read %}bg-light border-start border-4 border-primary{% endif %}">
+                                <div class="d-flex align-items-start gap-3">
+                                    <!-- Type Icon -->
+                                    <div class="fs-4 flex-shrink-0 mt-1">
+                                        <i class="{{ n.icon_class }}"></i>
+                                    </div>
+
+                                    <!-- Notification Body -->
+                                    <div class="flex-grow-1">
+                                        <div class="d-flex flex-wrap justify-content-between align-items-baseline gap-2 mb-1">
+                                            <div class="d-flex align-items-center gap-2">
+                                                <h6 class="fw-bold text-dark mb-0 {% if not n.is_read %}fw-bolder{% endif %}">
+                                                    {{ n.title }}
+                                                </h6>
+                                                {% if not n.is_read %}
+                                                    <span class="badge bg-primary px-2 py-1 small">NEW</span>
+                                                {% endif %}
+                                                <span class="badge bg-{{ n.badge_class }} small">{{ n.notification_type }}</span>
+                                            </div>
+                                            <small class="text-muted"><i class="bi bi-clock me-1"></i>{{ n.created_at|date:"d M Y, h:i A" }}</small>
+                                        </div>
+
+                                        <p class="text-secondary small mb-2">{{ n.message }}</p>
+
+                                        <!-- Context Links and Actions -->
+                                        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 pt-2 border-top">
+                                            <div>
+                                                {% if n.related_report %}
+                                                    <a href="{% url 'reports:report_detail' n.related_report.reference_number %}" class="btn btn-sm btn-outline-danger py-1">
+                                                        <i class="bi bi-file-earmark-medical me-1"></i> View Report #{{ n.related_report.reference_number }}
+                                                    </a>
+                                                {% elif n.related_appointment %}
+                                                    <a href="{% url 'appointments:appointment_detail' n.related_appointment.reference_number %}" class="btn btn-sm btn-outline-primary py-1">
+                                                        <i class="bi bi-calendar2-check me-1"></i> View Appointment (Token #{{ n.related_appointment.token_number }})
+                                                    </a>
+                                                {% endif %}
+                                            </div>
+
+                                            <div>
+                                                {% if not n.is_read %}
+                                                    <a href="{% url 'reports:mark_notification_read' n.pk %}" class="btn btn-sm btn-light border py-1 small text-secondary" title="Mark this alert as read">
+                                                        <i class="bi bi-check2 me-1"></i> Mark as Read
+                                                    </a>
+                                                {% else %}
+                                                    <span class="small text-muted"><i class="bi bi-check2-all text-success me-1"></i>Read</span>
+                                                {% endif %}
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        {% empty %}
+                            <div class="p-5 text-center text-muted">
+                                <i class="bi bi-bell-slash fs-1 text-muted mb-2 d-block"></i>
+                                <h5 class="fw-bold text-dark">No Notifications</h5>
+                                <p class="small text-muted mb-0">
+                                    {% if selected_status == 'unread' %}
+                                        You have caught up with all your notifications! There are no unread alerts.
+                                    {% else %}
+                                        You don't have any notifications right now. Alerts regarding your complaints and appointment tokens will appear here.
+                                    {% endif %}
+                                </p>
+                            </div>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+
+            <!-- Pagination -->
+            {% if page_obj.has_other_pages %}
+                <nav aria-label="Page navigation" class="d-flex justify-content-center mt-4">
+                    <ul class="pagination pagination-sm">
+                        {% if page_obj.has_previous %}
+                            <li class="page-item"><a class="page-link" href="?page={{ page_obj.previous_page_number }}{% if selected_type %}&type={{ selected_type }}{% endif %}{% if selected_status %}&status={{ selected_status }}{% endif %}">&laquo; Previous</a></li>
+                        {% endif %}
+                        {% for p in page_obj.paginator.page_range %}
+                            <li class="page-item {% if p == page_obj.number %}active{% endif %}">
+                                <a class="page-link" href="?page={{ p }}{% if selected_type %}&type={{ selected_type }}{% endif %}{% if selected_status %}&status={{ selected_status }}{% endif %}">{{ p }}</a>
+                            </li>
+                        {% endfor %}
+                        {% if page_obj.has_next %}
+                            <li class="page-item"><a class="page-link" href="?page={{ page_obj.next_page_number }}{% if selected_type %}&type={{ selected_type }}{% endif %}{% if selected_status %}&status={{ selected_status }}{% endif %}">Next &raquo;</a></li>
+                        {% endif %}
+                    </ul>
+                </nav>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}

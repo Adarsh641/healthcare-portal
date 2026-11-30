@@ -1,0 +1,98 @@
+{% extends 'base.html' %}
+
+{% block title %}Manage Report {{ report.reference_number }} - Administrator Console{% endblock %}
+
+{% block content %}
+<div class="container my-4">
+    <nav aria-label="breadcrumb" class="mb-3">
+        <ol class="breadcrumb small">
+            <li class="breadcrumb-item"><a href="{% url 'dashboard:admin_dashboard' %}">Admin Console</a></li>
+            <li class="breadcrumb-item"><a href="{% url 'dashboard:admin_reports_list' %}">Reports</a></li>
+            <li class="breadcrumb-item active" aria-current="page">{{ report.reference_number }}</li>
+        </ol>
+    </nav>
+
+    <div class="row justify-content-center">
+        <div class="col-lg-8">
+            <div class="card shadow-sm border-0 mb-4">
+                <div class="card-header bg-white py-3 border-bottom d-flex justify-content-between align-items-center">
+                    <div>
+                        <span class="badge bg-primary me-2">Administrative Action</span>
+                        <h4 class="fw-bold mb-0 text-dark d-inline">Manage Report #{{ report.reference_number }}</h4>
+                    </div>
+                    <a href="{% url 'reports:report_detail' report.reference_number %}" class="btn btn-outline-secondary btn-sm">
+                        <i class="bi bi-eye"></i> View Full Timeline
+                    </a>
+                </div>
+                <div class="card-body p-4">
+                    <!-- Report Context Summary -->
+                    <div class="p-3 bg-light rounded mb-4">
+                        <div class="row g-2 small">
+                            <div class="col-sm-6">
+                                <span class="text-secondary">Healthcare Facility:</span>
+                                <strong>{{ report.facility.name }}</strong> ({{ report.facility.district }})
+                            </div>
+                            <div class="col-sm-6">
+                                <span class="text-secondary">Category:</span>
+                                <strong>{{ report.category.name }}</strong>
+                            </div>
+                            <div class="col-sm-6">
+                                <span class="text-secondary">Reported By:</span>
+                                <strong>{{ report.citizen.profile.full_name|default:report.citizen.username }}</strong>
+                            </div>
+                            <div class="col-sm-6">
+                                <span class="text-secondary">Incident Date:</span>
+                                <strong>{{ report.incident_date|date:"d M Y" }}</strong>
+                            </div>
+                            <div class="col-12 mt-2 pt-2 border-top">
+                                <span class="text-secondary d-block">Description:</span>
+                                <div class="text-dark">{{ report.description }}</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <form method="post" novalidate>
+                        {% csrf_token %}
+
+                        <div class="row g-3 mb-3">
+                            <div class="col-md-6">
+                                <label class="form-label small fw-semibold text-secondary">Assign To Facility Staff / Officer</label>
+                                {{ form.assigned_to }}
+                                <div class="form-text small">Select authorized staff member to investigate or resolve.</div>
+                                {% if form.assigned_to.errors %}<div class="text-danger small mt-1">{{ form.assigned_to.errors.0 }}</div>{% endif %}
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label small fw-semibold text-secondary">Report Status *</label>
+                                {{ form.status }}
+                                {% if form.status.errors %}<div class="text-danger small mt-1">{{ form.status.errors.0 }}</div>{% endif %}
+                            </div>
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label small fw-semibold text-secondary">Administrative Remarks / Action Message</label>
+                            {{ form.admin_notes }}
+                            <div class="form-text small">Provide reasoning for status update or instructions for the assigned staff.</div>
+                            {% if form.admin_notes.errors %}<div class="text-danger small mt-1">{{ form.admin_notes.errors.0 }}</div>{% endif %}
+                        </div>
+
+                        <div class="form-check mb-4">
+                            {{ form.is_visible_to_citizen }}
+                            <label class="form-check-label small" for="{{ form.is_visible_to_citizen.id_for_label }}">
+                                <strong>Make this update visible to citizen on their tracking timeline</strong>
+                            </label>
+                            <div class="form-text small">Uncheck if this is an internal administrative note only visible to staff & administrators.</div>
+                        </div>
+
+                        <div class="d-flex justify-content-end gap-2 pt-2 border-top">
+                            <a href="{% url 'dashboard:admin_reports_list' %}" class="btn btn-outline-secondary">Cancel</a>
+                            <button type="submit" class="btn btn-primary fw-semibold px-4">
+                                <i class="bi bi-check-circle-fill me-1"></i> Save Changes & Notify
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,243 @@
+{% extends 'base.html' %}
+
+{% block title %}Health Administrator Dashboard - Public Healthcare Portal{% endblock %}
+
+{% block extra_head %}
+<!-- Chart.js CDN -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+{% endblock %}
+
+{% block content %}
+<div class="container my-4">
+    <!-- Header -->
+    <div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-2">
+        <div>
+            <h2 class="fw-bold mb-1"><i class="bi bi-speedometer2 text-primary me-2"></i>Health Administrator Console</h2>
+            <p class="text-muted mb-0">District healthcare quality analytics, facility supervision, and grievance assignment.</p>
+        </div>
+        <div class="d-flex flex-wrap gap-2">
+            <a href="{% url 'appointments:facility_appointments_manage' %}" class="btn btn-outline-success btn-sm fw-semibold">
+                <i class="bi bi-calendar2-range me-1"></i> Appointments & Tokens
+            </a>
+            <a href="{% url 'appointments:slots_manage' %}" class="btn btn-outline-info btn-sm fw-semibold">
+                <i class="bi bi-clock-history me-1"></i> Manage Slots
+            </a>
+            <a href="{% url 'dashboard:admin_facilities_list' %}" class="btn btn-outline-primary btn-sm fw-semibold">
+                <i class="bi bi-hospital me-1"></i> Facilities
+            </a>
+            <a href="{% url 'dashboard:admin_reports_list' %}" class="btn btn-outline-primary btn-sm fw-semibold">
+                <i class="bi bi-inbox me-1"></i> Reports
+            </a>
+            <a href="{% url 'dashboard:admin_facility_create' %}" class="btn btn-primary btn-sm fw-semibold">
+                <i class="bi bi-plus-circle me-1"></i> Add Facility
+            </a>
+        </div>
+    </div>
+
+    <!-- Summary KPI Cards -->
+    <div class="row g-4 mb-4">
+        <div class="col-lg-3 col-sm-6">
+            <div class="card p-3 stat-card shadow-sm h-100">
+                <div class="display-6 fw-bold text-primary mb-1">{{ total_facilities }}</div>
+                <div class="fw-semibold text-dark">Healthcare Facilities</div>
+                <small class="text-muted">Active in district database</small>
+            </div>
+        </div>
+        <div class="col-lg-3 col-sm-6">
+            <div class="card p-3 stat-card stat-amber shadow-sm h-100">
+                <div class="display-6 fw-bold text-warning mb-1">{{ open_reports }}</div>
+                <div class="fw-semibold text-dark">Active Grievances</div>
+                <small class="text-muted">New, under review, or in progress</small>
+            </div>
+        </div>
+        <div class="col-lg-3 col-sm-6">
+            <div class="card p-3 stat-card stat-green shadow-sm h-100">
+                <div class="display-6 fw-bold text-success mb-1">{{ resolved_reports }}</div>
+                <div class="fw-semibold text-dark">Resolved Quality Reports</div>
+                <small class="text-muted">Completed & closed with remarks</small>
+            </div>
+        </div>
+        <div class="col-lg-3 col-sm-6">
+            <div class="card p-3 stat-card stat-purple shadow-sm h-100">
+                <div class="display-6 fw-bold text-dark mb-1">{{ total_reports }}</div>
+                <div class="fw-semibold text-dark">Total Lifetime Reports</div>
+                <small class="text-muted">Total citizen feedback logged</small>
+            </div>
+        </div>
+    </div>
+
+    <!-- Charts Row -->
+    <div class="row g-4 mb-4">
+        <!-- Reports by Category Bar Chart -->
+        <div class="col-lg-7">
+            <div class="card shadow-sm border-0 h-100">
+                <div class="card-header bg-white py-3">
+                    <h5 class="fw-bold mb-0 text-dark"><i class="bi bi-bar-chart-fill text-primary me-2"></i>Reports by Complaint Category</h5>
+                </div>
+                <div class="card-body p-4">
+                    <canvas id="categoryChart" style="max-height: 280px;"></canvas>
+                </div>
+            </div>
+        </div>
+
+        <!-- Reports by Status Doughnut Chart -->
+        <div class="col-lg-5">
+            <div class="card shadow-sm border-0 h-100">
+                <div class="card-header bg-white py-3">
+                    <h5 class="fw-bold mb-0 text-dark"><i class="bi bi-pie-chart-fill text-primary me-2"></i>Reports by Status Breakdown</h5>
+                </div>
+                <div class="card-body p-4 d-flex justify-content-center align-items-center">
+                    <canvas id="statusChart" style="max-height: 260px; max-width: 260px;"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- District Breakdown & Pending Reports -->
+    <div class="row g-4 mb-4">
+        <!-- District Distribution -->
+        <div class="col-lg-4">
+            <div class="card shadow-sm border-0 h-100">
+                <div class="card-header bg-white py-3">
+                    <h5 class="fw-bold mb-0 text-dark"><i class="bi bi-geo-fill text-primary me-2"></i>Top Districts by Facility Count</h5>
+                </div>
+                <div class="card-body p-0">
+                    <ul class="list-group list-group-flush">
+                        {% for d in district_counts %}
+                            <li class="list-group-item d-flex justify-content-between align-items-center px-4 py-3">
+                                <span class="fw-semibold text-dark">{{ d.district }}</span>
+                                <span class="badge bg-primary-subtle text-primary border rounded-pill">{{ d.total }} Centres</span>
+                            </li>
+                        {% empty %}
+                            <li class="list-group-item text-center py-4 text-muted">No facility records found</li>
+                        {% endfor %}
+                    </ul>
+                </div>
+            </div>
+        </div>
+
+        <!-- Pending Reports Needing Assignment -->
+        <div class="col-lg-8">
+            <div class="card shadow-sm border-0 h-100">
+                <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
+                    <h5 class="fw-bold mb-0 text-dark"><i class="bi bi-exclamation-circle-fill text-danger me-2"></i>Reports Awaiting Assignment / Review</h5>
+                    <a href="{% url 'dashboard:admin_reports_list' %}?status=New" class="btn btn-sm btn-outline-primary">View All</a>
+                </div>
+                <div class="card-body p-0">
+                    <div class="table-responsive">
+                        <table class="table table-hover align-middle mb-0">
+                            <thead class="table-light small">
+                                <tr>
+                                    <th>Ref Number</th>
+                                    <th>Facility</th>
+                                    <th>Category</th>
+                                    <th>Citizen</th>
+                                    <th>Status</th>
+                                    <th>Action</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for r in pending_reports %}
+                                    <tr>
+                                        <td>
+                                            <a href="{% url 'reports:report_detail' r.reference_number %}" class="fw-bold text-decoration-none">
+                                                {{ r.reference_number }}
+                                            </a>
+                                        </td>
+                                        <td class="small">{{ r.facility.name }}</td>
+                                        <td class="small"><span class="badge bg-light text-dark border">{{ r.category.name }}</span></td>
+                                        <td class="small text-muted">{{ r.citizen.username }}</td>
+                                        <td><span class="badge bg-{{ r.status_badge_class }}">{{ r.status }}</span></td>
+                                        <td>
+                                            <a href="{% url 'dashboard:admin_report_manage' r.pk %}" class="btn btn-sm btn-outline-danger">
+                                                Assign / Update <i class="bi bi-arrow-right"></i>
+                                            </a>
+                                        </td>
+                                    </tr>
+                                {% empty %}
+                                    <tr>
+                                        <td colspan="6" class="text-center py-4 text-muted">
+                                            <i class="bi bi-check2-all fs-2 text-success mb-1 d-block"></i>
+                                            No pending reports requiring urgent review.
+                                        </td>
+                                    </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    const categoryLabels = JSON.parse('{{ category_labels_json|escapejs }}');
+    const categoryData = JSON.parse('{{ category_data_json|escapejs }}');
+
+    const statusLabels = JSON.parse('{{ status_labels_json|escapejs }}');
+    const statusData = JSON.parse('{{ status_data_json|escapejs }}');
+
+    // Category Chart
+    const ctxCategory = document.getElementById('categoryChart').getContext('2d');
+    new Chart(ctxCategory, {
+        type: 'bar',
+        data: {
+            labels: categoryLabels,
+            datasets: [{
+                label: 'Report Count',
+                data: categoryData,
+                backgroundColor: '#0284c7',
+                borderRadius: 6
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: { display: false }
+            },
+            scales: {
+                y: {
+                    beginAtZero: true,
+                    ticks: { precision: 0 }
+                }
+            }
+        }
+    });
+
+    // Status Chart
+    const ctxStatus = document.getElementById('statusChart').getContext('2d');
+    new Chart(ctxStatus, {
+        type: 'doughnut',
+        data: {
+            labels: statusLabels,
+            datasets: [{
+                data: statusData,
+                backgroundColor: [
+                    '#3b82f6', // New (blue)
+                    '#f59e0b', // Under Review (amber)
+                    '#06b6d4', // In Progress (cyan)
+                    '#10b981', // Resolved (green)
+                    '#ef4444', // Rejected (red)
+                    '#64748b'  // Closed (gray)
+                ]
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: {
+                    position: 'bottom',
+                    labels: { boxWidth: 12, font: { size: 11 } }
+                }
+            }
+        }
+    });
+});
+</script>
+{% endblock %}

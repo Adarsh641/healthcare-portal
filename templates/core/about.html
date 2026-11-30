@@ -1,0 +1,76 @@
+{% extends 'base.html' %}
+
+{% block title %}About Us & Citizen Charter - Public Healthcare Portal{% endblock %}
+
+{% block content %}
+<div class="container my-5">
+    <div class="row align-items-center mb-5 g-4">
+        <div class="col-lg-7">
+            <span class="badge bg-primary text-white px-3 py-1 rounded-pill mb-2">Student Project MVP</span>
+            <h2 class="fw-bold mb-3">Bridging the Last Mile in Public Healthcare Accessibility</h2>
+            <p class="text-muted lead">
+                The <strong>Public Healthcare Access & Quality Portal</strong> is designed to empower rural and marginalized citizens across India with timely information regarding local primary health infrastructure, verified services, and an open, accountable grievance tracking mechanism.
+            </p>
+            <p class="text-secondary">
+                In many rural blocks, patients travel tens of kilometers only to discover that the Primary Health Centre lacks basic medicines, the medical officer is unavailable, or wheelchairs and accessible ramps are damaged. This platform enables continuous crowdsourced quality monitoring and administrative oversight.
+            </p>
+        </div>
+        <div class="col-lg-5">
+            <div class="card bg-light border-0 p-4 shadow-sm">
+                <h5 class="fw-bold text-primary mb-3"><i class="bi bi-award-fill me-2"></i>Core Mission Principles</h5>
+                <ul class="list-unstyled d-flex flex-column gap-2 mb-0 small">
+                    <li><i class="bi bi-check-circle-fill text-success me-2"></i><strong>Universal Access:</strong> Visitors can browse health centres without mandatory sign-up.</li>
+                    <li><i class="bi bi-check-circle-fill text-success me-2"></i><strong>Strict Privacy:</strong> Zero collection of Aadhaar numbers or diagnostic records.</li>
+                    <li><i class="bi bi-check-circle-fill text-success me-2"></i><strong>Inclusive Infrastructure:</strong> Tracking wheelchair ramps, accessible washrooms, and waiting halls.</li>
+                    <li><i class="bi bi-check-circle-fill text-success me-2"></i><strong>Accountable Redressal:</strong> Timestamped status updates and role-based staff assignments.</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+
+    <!-- Citizen Charter Table -->
+    <div class="card shadow-sm mb-5">
+        <div class="card-header bg-white py-3">
+            <h5 class="fw-bold mb-0 text-dark"><i class="bi bi-file-earmark-text-fill text-primary me-2"></i>Citizen Charter for Public Health Grievance Redressal</h5>
+        </div>
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th>Grievance Category</th>
+                        <th>Target Resolution Window</th>
+                        <th>Designated Escalation Officer</th>
+                    </tr>
+                </thead>
+                <tbody class="small">
+                    <tr>
+                        <td><strong>Medicine Shortage (Essential Formulary)</strong></td>
+                        <td>48 to 72 Hours</td>
+                        <td>Block Medical Officer (BMO) / District Drug Store</td>
+                    </tr>
+                    <tr>
+                        <td><strong>Staff / Medical Officer Absenteeism</strong></td>
+                        <td>24 Hours for temporary cover / 5 Days enquiry</td>
+                        <td>Chief Medical Officer (CMO)</td>
+                    </tr>
+                    <tr>
+                        <td><strong>Accessibility Deficiencies (Broken Ramp, Wheelchair)</strong></td>
+                        <td>7 Business Days</td>
+                        <td>Executive Engineer (Health Infrastructure Wing)</td>
+                    </tr>
+                    <tr>
+                        <td><strong>Cleanliness & Sanitation Deficiencies</strong></td>
+                        <td>24 Hours</td>
+                        <td>Facility Administrative Officer / In-Charge</td>
+                    </tr>
+                    <tr>
+                        <td><strong>Prolonged OPD / Laboratory Wait Times</strong></td>
+                        <td>3 Business Days</td>
+                        <td>Hospital Superintendent</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}

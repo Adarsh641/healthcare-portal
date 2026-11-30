@@ -1,0 +1,137 @@
+{% extends 'base.html' %}
+
+{% block title %}Facilities Management - Public Healthcare Portal{% endblock %}
+
+{% block content %}
+<div class="container my-4">
+    <!-- Header -->
+    <div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-2">
+        <div>
+            <h2 class="fw-bold mb-1"><i class="bi bi-hospital text-primary me-2"></i>Healthcare Facilities Management</h2>
+            <p class="text-muted mb-0">Register, inspect, and update public health centres across blocks and districts.</p>
+        </div>
+        <a href="{% url 'dashboard:admin_facility_create' %}" class="btn btn-primary btn-sm fw-semibold">
+            <i class="bi bi-plus-circle me-1"></i> Add New Healthcare Facility
+        </a>
+    </div>
+
+    <!-- Filter Card -->
+    <div class="card p-3 mb-4 shadow-sm border-0 bg-white">
+        <form method="get" class="row g-3">
+            <div class="col-md-5">
+                <label class="form-label small fw-semibold text-secondary">Search Keyword</label>
+                <div class="input-group">
+                    <span class="input-group-text bg-light"><i class="bi bi-search"></i></span>
+                    <input type="text" name="q" class="form-control" placeholder="Search facility name, block, or district" value="{{ q }}">
+                </div>
+            </div>
+            <div class="col-md-3">
+                <label class="form-label small fw-semibold text-secondary">Facility Level</label>
+                <select name="type" class="form-select">
+                    <option value="">All Facility Types</option>
+                    {% for code, label in facility_types %}
+                        <option value="{{ code }}" {% if selected_type == code %}selected{% endif %}>{{ label }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-2">
+                <label class="form-label small fw-semibold text-secondary">District</label>
+                <select name="district" class="form-select">
+                    <option value="">All Districts</option>
+                    {% for dist in districts %}
+                        <option value="{{ dist }}" {% if selected_district == dist %}selected{% endif %}>{{ dist }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-2 d-flex align-items-end gap-2">
+                <button type="submit" class="btn btn-primary w-100 fw-semibold">
+                    <i class="bi bi-funnel"></i> Filter
+                </button>
+                {% if q or selected_type or selected_district %}
+                    <a href="{% url 'dashboard:admin_facilities_list' %}" class="btn btn-outline-secondary" title="Reset">
+                        <i class="bi bi-arrow-counterclockwise"></i>
+                    </a>
+                {% endif %}
+            </div>
+        </form>
+    </div>
+
+    <!-- Facilities Table -->
+    <div class="card shadow-sm border-0">
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead class="table-light small">
+                        <tr>
+                            <th>Facility Name</th>
+                            <th>Type</th>
+                            <th>District / Block</th>
+                            <th>Contact</th>
+                            <th>Assigned Staff</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for f in facilities %}
+                            <tr>
+                                <td>
+                                    <strong>{{ f.name }}</strong>
+                                    <div class="small text-muted">{{ f.pincode }}</div>
+                                </td>
+                                <td><span class="badge bg-primary-subtle text-primary border">{{ f.facility_type }}</span></td>
+                                <td class="small">
+                                    {{ f.district }}
+                                    {% if f.block %}<div class="text-muted">Block: {{ f.block }}</div>{% endif %}
+                                </td>
+                                <td class="small">{{ f.contact_number }}</td>
+                                <td class="small">
+                                    {% for staff in f.staff_members.all %}
+                                        <span class="badge bg-secondary-subtle text-dark border me-1">{{ staff.user.username }}</span>
+                                    {% empty %}
+                                        <span class="text-muted fst-italic">None assigned</span>
+                                    {% endfor %}
+                                </td>
+                                <td>
+                                    <div class="btn-group btn-group-sm">
+                                        <a href="{% url 'facilities:facility_detail' f.pk %}" class="btn btn-outline-primary" title="View Public Page">
+                                            <i class="bi bi-eye"></i>
+                                        </a>
+                                        <a href="{% url 'facilities:facility_edit' f.pk %}" class="btn btn-outline-secondary" title="Edit Facility">
+                                            <i class="bi bi-pencil"></i>
+                                        </a>
+                                    </div>
+                                </td>
+                            </tr>
+                        {% empty %}
+                            <tr>
+                                <td colspan="6" class="text-center py-5 text-muted">
+                                    No healthcare facilities found matching your filters.
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- Pagination -->
+    {% if page_obj.has_other_pages %}
+        <nav aria-label="Page navigation" class="d-flex justify-content-center mt-4">
+            <ul class="pagination">
+                {% if page_obj.has_previous %}
+                    <li class="page-item"><a class="page-link" href="?page={{ page_obj.previous_page_number }}{% if q %}&q={{ q }}{% endif %}{% if selected_type %}&type={{ selected_type }}{% endif %}{% if selected_district %}&district={{ selected_district }}{% endif %}">&laquo; Previous</a></li>
+                {% endif %}
+                {% for p in page_obj.paginator.page_range %}
+                    <li class="page-item {% if p == page_obj.number %}active{% endif %}">
+                        <a class="page-link" href="?page={{ p }}{% if q %}&q={{ q }}{% endif %}{% if selected_type %}&type={{ selected_type }}{% endif %}{% if selected_district %}&district={{ selected_district }}{% endif %}">{{ p }}</a>
+                    </li>
+                {% endfor %}
+                {% if page_obj.has_next %}
+                    <li class="page-item"><a class="page-link" href="?page={{ page_obj.next_page_number }}{% if q %}&q={{ q }}{% endif %}{% if selected_type %}&type={{ selected_type }}{% endif %}{% if selected_district %}&district={{ selected_district }}{% endif %}">Next &raquo;</a></li>
+                {% endif %}
+            </ul>
+        </nav>
+    {% endif %}
+</div>
+{% endblock %}

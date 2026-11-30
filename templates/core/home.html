@@ -1,0 +1,201 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Home - Public Healthcare Access & Quality Portal{% endblock %}
+
+{% block content %}
+<!-- Hero Section -->
+<section class="hero-section text-center text-md-start">
+    <div class="container">
+        <div class="row align-items-center g-4">
+            <div class="col-lg-7">
+                <span class="badge bg-light text-primary px-3 py-2 rounded-pill fw-semibold mb-3">
+                    <i class="bi bi-shield-plus me-1"></i> Public Health Accessibility & Accountability
+                </span>
+                <h1 class="display-5 fw-bold mb-3">Find Accessible Healthcare in Your Block & District</h1>
+                <p class="lead mb-4 text-light opacity-90">
+                    Locate verified Sub-Centres, Primary Health Centres (PHC), and Community Health Centres (CHC) across rural and underserved regions in India. Check live medicine stocks, bed availability, and wheelchair accessibility.
+                </p>
+                <div class="d-flex flex-wrap gap-2">
+                    <a href="{% url 'facilities:facility_list' %}" class="btn btn-light btn-lg text-primary fw-semibold shadow-sm">
+                        <i class="bi bi-search me-1"></i> Browse Healthcare Facilities
+                    </a>
+                    <a href="{% url 'reports:report_submit' %}" class="btn btn-warning btn-lg text-dark fw-semibold shadow-sm">
+                        <i class="bi bi-megaphone-fill me-1"></i> Report Service Quality Issue
+                    </a>
+                </div>
+            </div>
+
+            <div class="col-lg-5">
+                <!-- Search Box Card -->
+                <div class="hero-search-box text-dark">
+                    <h5 class="fw-bold mb-3 text-primary"><i class="bi bi-geo-alt-fill text-danger me-2"></i>Quick Facility Search</h5>
+                    <form method="get" action="{% url 'facilities:facility_list' %}">
+                        <div class="mb-3">
+                            <label class="form-label small fw-semibold text-secondary">Search by Name, Village, Block, or PIN</label>
+                            <div class="input-group">
+                                <span class="input-group-text bg-light"><i class="bi bi-search"></i></span>
+                                <input type="text" name="q" class="form-control" placeholder="e.g. Rampur, Shivpuri, 452001">
+                            </div>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label small fw-semibold text-secondary">Facility Level</label>
+                            <select name="type" class="form-select">
+                                <option value="">All Health Facility Types</option>
+                                <option value="Sub-Centre">Sub-Centre (Health & Wellness)</option>
+                                <option value="PHC">Primary Health Centre (PHC)</option>
+                                <option value="CHC">Community Health Centre (CHC)</option>
+                                <option value="District Hospital">District Hospital</option>
+                                <option value="Government Hospital">Government Hospital</option>
+                            </select>
+                        </div>
+                        <button type="submit" class="btn btn-primary w-100 fw-semibold">
+                            <i class="bi bi-arrow-right-circle me-1"></i> Search Healthcare Centres
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Stats Overview -->
+<section class="container my-5">
+    <div class="row g-4 text-center">
+        <div class="col-md-4">
+            <div class="card p-4 stat-card shadow-sm h-100">
+                <div class="display-6 fw-bold text-primary mb-1">{{ total_facilities|default:"0" }}</div>
+                <div class="fw-semibold text-dark">Mapped Public Healthcare Facilities</div>
+                <small class="text-muted">Sub-centres, PHCs, CHCs, & District Hospitals</small>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card p-4 stat-card stat-amber shadow-sm h-100">
+                <div class="display-6 fw-bold text-warning mb-1">{{ total_reports|default:"0" }}</div>
+                <div class="fw-semibold text-dark">Citizen Feedback & Quality Reports</div>
+                <small class="text-muted">Tracking medicine shortages, staffing, and infra</small>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card p-4 stat-card stat-green shadow-sm h-100">
+                <div class="display-6 fw-bold text-success mb-1">{{ resolved_reports|default:"0" }}</div>
+                <div class="fw-semibold text-dark">Resolved Quality Grievances</div>
+                <small class="text-muted">Addressed by facility staff and district health admin</small>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Featured Facilities Preview -->
+<section class="container my-5">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h3 class="fw-bold mb-1"><i class="bi bi-hospital me-2 text-primary"></i>Nearby Health Facilities</h3>
+            <p class="text-muted mb-0">Verified public health centres offering essential care, OPD, and maternal services</p>
+        </div>
+        <a href="{% url 'facilities:facility_list' %}" class="btn btn-outline-primary btn-sm fw-semibold">
+            View All Facilities <i class="bi bi-arrow-right"></i>
+        </a>
+    </div>
+
+    <div class="row g-4">
+        {% for facility in recent_facilities %}
+            <div class="col-lg-3 col-md-6">
+                <div class="card h-100 card-hover">
+                    <div class="card-body d-flex flex-column">
+                        <div class="d-flex justify-content-between align-items-start mb-2">
+                            <span class="badge bg-primary-subtle text-primary border border-primary-subtle">{{ facility.facility_type }}</span>
+                            <small class="text-muted"><i class="bi bi-geo-alt"></i> {{ facility.district }}</small>
+                        </div>
+                        <h5 class="card-title fw-bold text-dark mb-1">
+                            <a href="{% url 'facilities:facility_detail' facility.pk %}" class="text-decoration-none text-dark stretched-link">
+                                {{ facility.name }}
+                            </a>
+                        </h5>
+                        <p class="text-muted small mb-2">
+                            {% if facility.village %}{{ facility.village }}, {% endif %}
+                            {% if facility.block %}Block: {{ facility.block }}{% else %}{{ facility.district }}{% endif %}
+                        </p>
+
+                        <!-- Live Availability snapshot -->
+                        <div class="mt-auto pt-3 border-top">
+                            <div class="d-flex justify-content-between align-items-center small mb-1">
+                                <span class="text-secondary">Medicines:</span>
+                                {% if facility.latest_availability %}
+                                    {% if facility.latest_availability.medicine_status == 'Available' %}
+                                        <span class="badge badge-available">In Stock</span>
+                                    {% elif facility.latest_availability.medicine_status == 'Limited' %}
+                                        <span class="badge badge-limited">Limited</span>
+                                    {% else %}
+                                        <span class="badge badge-unavailable">Out of Stock</span>
+                                    {% endif %}
+                                {% else %}
+                                    <span class="badge bg-secondary-subtle text-secondary">Not Reported</span>
+                                {% endif %}
+                            </div>
+                            <div class="d-flex justify-content-between align-items-center small">
+                                <span class="text-secondary">Ramp / Wheelchair:</span>
+                                {% if facility.accessibility.ramp_available or facility.accessibility.wheelchair_accessible %}
+                                    <span class="text-success fw-semibold"><i class="bi bi-check-circle-fill"></i> Yes</span>
+                                {% else %}
+                                    <span class="text-muted"><i class="bi bi-dash-circle"></i> None</span>
+                                {% endif %}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        {% empty %}
+            <div class="col-12">
+                <div class="empty-state">
+                    <i class="bi bi-hospital fs-1 text-muted mb-3 d-block"></i>
+                    <h5>No Healthcare Facilities Loaded Yet</h5>
+                    <p class="text-muted mb-3">Facility directory will appear as soon as sample records or administrator entries are registered.</p>
+                </div>
+            </div>
+        {% endfor %}
+    </div>
+</section>
+
+<!-- Grievance Redressal Process -->
+<section class="bg-light py-5 border-top border-bottom">
+    <div class="container">
+        <div class="text-center max-w-xl mx-auto mb-5">
+            <span class="badge bg-primary text-white px-3 py-1 rounded-pill mb-2">Transparent Redressal</span>
+            <h3 class="fw-bold">How Public Health Redressal Works</h3>
+            <p class="text-muted">Empowering communities to hold rural healthcare infrastructure accountable with four simple steps.</p>
+        </div>
+
+        <div class="row g-4 text-center">
+            <div class="col-md-3">
+                <div class="card h-100 p-3 border-0 bg-transparent">
+                    <div class="display-6 text-primary mb-3"><i class="bi bi-1-circle-fill"></i></div>
+                    <h5 class="fw-bold">1. Spot & Document</h5>
+                    <p class="small text-muted">Identify absence of doctors, medicine shortages, broken ramps, or cleanliness problems.</p>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="card h-100 p-3 border-0 bg-transparent">
+                    <div class="display-6 text-primary mb-3"><i class="bi bi-2-circle-fill"></i></div>
+                    <h5 class="fw-bold">2. Submit Report</h5>
+                    <p class="small text-muted">Lodge a report with facility details, category, and optional photograph. No sensitive medical data required.</p>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="card h-100 p-3 border-0 bg-transparent">
+                    <div class="display-6 text-primary mb-3"><i class="bi bi-3-circle-fill"></i></div>
+                    <h5 class="fw-bold">3. Admin Assignment</h5>
+                    <p class="small text-muted">Health administrators review the report and assign local medical officers or block staff for verification.</p>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="card h-100 p-3 border-0 bg-transparent">
+                    <div class="display-6 text-primary mb-3"><i class="bi bi-4-circle-fill"></i></div>
+                    <h5 class="fw-bold">4. Action & Resolution</h5>
+                    <p class="small text-muted">Staff document corrective action. Citizens receive status alerts and track progress in real-time.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+{% endblock %}

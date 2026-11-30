@@ -1,0 +1,267 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ facility.name }} - Public Healthcare Portal{% endblock %}
+
+{% block content %}
+<div class="container my-4">
+    <!-- Breadcrumb -->
+    <nav aria-label="breadcrumb" class="mb-3">
+        <ol class="breadcrumb small">
+            <li class="breadcrumb-item"><a href="{% url 'core:home' %}">Home</a></li>
+            <li class="breadcrumb-item"><a href="{% url 'facilities:facility_list' %}">Facilities</a></li>
+            <li class="breadcrumb-item active" aria-current="page">{{ facility.name }}</li>
+        </ol>
+    </nav>
+
+    <!-- Facility Header Card -->
+    <div class="card shadow-sm border-0 mb-4">
+        <div class="card-body p-4">
+            <div class="d-flex flex-wrap justify-content-between align-items-start gap-3">
+                <div>
+                    <span class="badge bg-primary px-3 py-1 mb-2">{{ facility.facility_type }}</span>
+                    <h2 class="fw-bold text-dark mb-1">{{ facility.name }}</h2>
+                    <p class="text-muted mb-2">
+                        <i class="bi bi-geo-alt-fill text-danger me-1"></i>
+                        {{ facility.address }} &bull;
+                        {% if facility.village %}Vill: {{ facility.village }}, {% endif %}
+                        {% if facility.block %}Block: {{ facility.block }}, {% endif %}
+                        Dist: {{ facility.district }}, {{ facility.state }} - {{ facility.pincode }}
+                    </p>
+                    <div class="d-flex flex-wrap gap-3 small text-secondary">
+                        <span><i class="bi bi-telephone-fill text-primary me-1"></i><strong>Phone:</strong> {{ facility.contact_number }}</span>
+                        <span><i class="bi bi-clock-fill text-primary me-1"></i><strong>Hours:</strong> {{ facility.operating_hours }}</span>
+                        {% if facility.latitude and facility.longitude %}
+                            <span><i class="bi bi-compass-fill text-primary me-1"></i><strong>GPS:</strong> {{ facility.latitude }}, {{ facility.longitude }}</span>
+                        {% endif %}
+                    </div>
+                </div>
+
+                <div class="d-flex flex-column gap-2 text-md-end">
+                    <a href="{% url 'appointments:book_appointment' facility.pk %}" class="btn btn-primary fw-semibold">
+                        <i class="bi bi-calendar-plus-fill me-1"></i> Book Appointment
+                    </a>
+                    <a href="{% url 'reports:report_submit' %}?facility={{ facility.pk }}" class="btn btn-outline-danger fw-semibold">
+                        <i class="bi bi-flag-fill me-1"></i> Report an Issue
+                    </a>
+                    {% if user_can_edit %}
+                        <div class="btn-group btn-group-sm">
+                            <a href="{% url 'facilities:facility_edit' facility.pk %}" class="btn btn-outline-secondary">
+                                <i class="bi bi-pencil"></i> Edit Details
+                            </a>
+                            <a href="{% url 'facilities:facility_availability_update' facility.pk %}" class="btn btn-outline-primary">
+                                <i class="bi bi-arrow-repeat"></i> Update Stock
+                            </a>
+                            <a href="{% url 'facilities:facility_accessibility_update' facility.pk %}" class="btn btn-outline-success">
+                                <i class="bi bi-universal-access"></i> Accessibility
+                            </a>
+                        </div>
+                    {% endif %}
+                </div>
+            </div>
+
+            {% if facility.description %}
+                <hr class="my-3">
+                <p class="mb-0 text-secondary">{{ facility.description }}</p>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- Main Grid: Live Availability & Accessibility -->
+    <div class="row g-4 mb-4">
+        <!-- Live Availability Status -->
+        <div class="col-lg-6">
+            <div class="card shadow-sm h-100 border-0">
+                <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
+                    <h5 class="fw-bold mb-0 text-dark">
+                        <i class="bi bi-activity text-primary me-2"></i>Live Availability & Wait Times
+                    </h5>
+                    {% if user_can_edit %}
+                        <a href="{% url 'facilities:facility_availability_update' facility.pk %}" class="btn btn-sm btn-outline-primary">
+                            <i class="bi bi-plus-circle"></i> Log Update
+                        </a>
+                    {% endif %}
+                </div>
+                <div class="card-body">
+                    {% if latest_update %}
+                        <div class="list-group list-group-flush mb-3">
+                            <div class="list-group-item d-flex justify-content-between align-items-center px-0">
+                                <div>
+                                    <strong class="d-block text-dark"><i class="bi bi-capsule text-primary me-2"></i>Essential Medicines</strong>
+                                    <small class="text-muted">Generic antibiotics, analgesics, ORS, maternal kits</small>
+                                </div>
+                                {% if latest_update.medicine_status == 'Available' %}
+                                    <span class="badge badge-available fs-6 px-3 py-2">Available</span>
+                                {% elif latest_update.medicine_status == 'Limited' %}
+                                    <span class="badge badge-limited fs-6 px-3 py-2">Limited Supply</span>
+                                {% else %}
+                                    <span class="badge badge-unavailable fs-6 px-3 py-2">Out of Stock</span>
+                                {% endif %}
+                            </div>
+
+                            <div class="list-group-item d-flex justify-content-between align-items-center px-0">
+                                <div>
+                                    <strong class="d-block text-dark"><i class="bi bi-hospital text-primary me-2"></i>Inpatient / Emergency Beds</strong>
+                                    <small class="text-muted">Observation and delivery bed capacity</small>
+                                </div>
+                                {% if latest_update.bed_status == 'Available' %}
+                                    <span class="badge badge-available fs-6 px-3 py-2">Available</span>
+                                {% elif latest_update.bed_status == 'Limited' %}
+                                    <span class="badge badge-limited fs-6 px-3 py-2">Limited</span>
+                                {% else %}
+                                    <span class="badge badge-unavailable fs-6 px-3 py-2">Full / Unavailable</span>
+                                {% endif %}
+                            </div>
+
+                            <div class="list-group-item d-flex justify-content-between align-items-center px-0">
+                                <div>
+                                    <strong class="d-block text-dark"><i class="bi bi-person-badge text-primary me-2"></i>Duty Staff / Doctors</strong>
+                                    <small class="text-muted">Medical Officer, ANM, Staff Nurse attendance</small>
+                                </div>
+                                {% if latest_update.staff_status == 'Available' %}
+                                    <span class="badge badge-available fs-6 px-3 py-2">On Duty</span>
+                                {% elif latest_update.staff_status == 'Limited' %}
+                                    <span class="badge badge-limited fs-6 px-3 py-2">Partial Staff</span>
+                                {% else %}
+                                    <span class="badge badge-unavailable fs-6 px-3 py-2">Absent / Shortage</span>
+                                {% endif %}
+                            </div>
+
+                            <div class="list-group-item d-flex justify-content-between align-items-center px-0">
+                                <div>
+                                    <strong class="d-block text-dark"><i class="bi bi-stopwatch text-primary me-2"></i>Average OPD Wait Time</strong>
+                                    <small class="text-muted">Estimated time from token to consultation</small>
+                                </div>
+                                <span class="badge bg-secondary-subtle text-dark border fs-6 px-3 py-2">
+                                    {{ latest_update.average_wait_time }}
+                                </span>
+                            </div>
+                        </div>
+
+                        <div class="d-flex justify-content-between align-items-center small text-muted pt-2 border-top">
+                            <span>Reported by: <strong>{{ latest_update.updated_by.get_full_name|default:latest_update.updated_by.username|default:"Facility Officer" }}</strong></span>
+                            <span><i class="bi bi-clock"></i> {{ latest_update.updated_at|date:"d M Y, h:i A" }}</span>
+                        </div>
+                    {% else %}
+                        <div class="empty-state py-4">
+                            <i class="bi bi-clipboard-pulse fs-2 text-muted mb-2 d-block"></i>
+                            <h6 class="fw-bold">No Live Availability Reports Yet</h6>
+                            <p class="small text-muted mb-0">Authorized facility staff or administrators have not yet logged stock updates for this centre.</p>
+                        </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+
+        <!-- Accessibility Features -->
+        <div class="col-lg-6">
+            <div class="card shadow-sm h-100 border-0">
+                <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
+                    <h5 class="fw-bold mb-0 text-dark">
+                        <i class="bi bi-universal-access-circle text-success me-2"></i>Physical Accessibility Infrastructure
+                    </h5>
+                    {% if user_can_edit %}
+                        <a href="{% url 'facilities:facility_accessibility_update' facility.pk %}" class="btn btn-sm btn-outline-success">
+                            <i class="bi bi-pencil"></i> Update
+                        </a>
+                    {% endif %}
+                </div>
+                <div class="card-body">
+                    <div class="row g-3 mb-4">
+                        <div class="col-sm-6">
+                            <div class="p-3 border rounded text-center h-100 {% if accessibility.ramp_available %}bg-success-subtle border-success-subtle{% else %}bg-light{% endif %}">
+                                <div class="fs-4 mb-1">
+                                    {% if accessibility.ramp_available %}<i class="bi bi-check-circle-fill text-success"></i>{% else %}<i class="bi bi-x-circle text-muted"></i>{% endif %}
+                                </div>
+                                <div class="fw-semibold small text-dark">Ramp with Handrails</div>
+                                <small class="text-muted">{% if accessibility.ramp_available %}Installed & Barrier-Free{% else %}Not Available{% endif %}</small>
+                            </div>
+                        </div>
+
+                        <div class="col-sm-6">
+                            <div class="p-3 border rounded text-center h-100 {% if accessibility.wheelchair_accessible %}bg-success-subtle border-success-subtle{% else %}bg-light{% endif %}">
+                                <div class="fs-4 mb-1">
+                                    {% if accessibility.wheelchair_accessible %}<i class="bi bi-check-circle-fill text-success"></i>{% else %}<i class="bi bi-x-circle text-muted"></i>{% endif %}
+                                </div>
+                                <div class="fw-semibold small text-dark">Wheelchair Accessible</div>
+                                <small class="text-muted">{% if accessibility.wheelchair_accessible %}Doors & corridors wide{% else %}Not Accessible{% endif %}</small>
+                            </div>
+                        </div>
+
+                        <div class="col-sm-6">
+                            <div class="p-3 border rounded text-center h-100 {% if accessibility.accessible_toilet %}bg-success-subtle border-success-subtle{% else %}bg-light{% endif %}">
+                                <div class="fs-4 mb-1">
+                                    {% if accessibility.accessible_toilet %}<i class="bi bi-check-circle-fill text-success"></i>{% else %}<i class="bi bi-x-circle text-muted"></i>{% endif %}
+                                </div>
+                                <div class="fw-semibold small text-dark">Accessible Restroom</div>
+                                <small class="text-muted">{% if accessibility.accessible_toilet %}Support bars & low sink{% else %}Standard Washroom{% endif %}</small>
+                            </div>
+                        </div>
+
+                        <div class="col-sm-6">
+                            <div class="p-3 border rounded text-center h-100 {% if accessibility.parking_available %}bg-success-subtle border-success-subtle{% else %}bg-light{% endif %}">
+                                <div class="fs-4 mb-1">
+                                    {% if accessibility.parking_available %}<i class="bi bi-check-circle-fill text-success"></i>{% else %}<i class="bi bi-x-circle text-muted"></i>{% endif %}
+                                </div>
+                                <div class="fw-semibold small text-dark">Designated Parking</div>
+                                <small class="text-muted">{% if accessibility.parking_available %}Ambulance & Disabled bays{% else %}No Dedicated Parking{% endif %}</small>
+                            </div>
+                        </div>
+                    </div>
+
+                    {% if accessibility.notes %}
+                        <div class="p-3 bg-light rounded small text-secondary">
+                            <strong class="text-dark d-block mb-1"><i class="bi bi-info-circle me-1"></i>Accessibility Notes:</strong>
+                            {{ accessibility.notes }}
+                        </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Services Offered Table -->
+    <div class="card shadow-sm border-0 mb-4">
+        <div class="card-header bg-white py-3">
+            <h5 class="fw-bold mb-0 text-dark"><i class="bi bi-bandaid text-primary me-2"></i>Services Offered & Availability</h5>
+        </div>
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th style="width: 25%;">Service Name</th>
+                        <th style="width: 40%;">Description</th>
+                        <th style="width: 15%;">Status</th>
+                        <th style="width: 20%;">Operational Notes</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for fs in services %}
+                        <tr>
+                            <td>
+                                <strong>{{ fs.service.name }}</strong>
+                            </td>
+                            <td class="small text-muted">{{ fs.service.description|default:"Standard public health service" }}</td>
+                            <td>
+                                {% if fs.availability_status == 'Available' %}
+                                    <span class="badge badge-available">Available</span>
+                                {% elif fs.availability_status == 'Limited' %}
+                                    <span class="badge badge-limited">Limited</span>
+                                {% else %}
+                                    <span class="badge badge-unavailable">Unavailable</span>
+                                {% endif %}
+                            </td>
+                            <td class="small text-secondary">{{ fs.notes|default:"-" }}</td>
+                        </tr>
+                    {% empty %}
+                        <tr>
+                            <td colspan="4" class="text-center py-4 text-muted">
+                                <i class="bi bi-info-circle me-1"></i> No detailed service catalogue listed yet for this health centre.
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,126 @@
+{% extends 'base.html' %}
+
+{% block title %}My Submitted Reports - Public Healthcare Portal{% endblock %}
+
+{% block content %}
+<div class="container my-4">
+    <!-- Header -->
+    <div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-2">
+        <div>
+            <h2 class="fw-bold mb-1"><i class="bi bi-journal-check text-primary me-2"></i>My Grievances & Quality Reports</h2>
+            <p class="text-muted mb-0">Track live progress, review administrator updates, and inspect resolution history.</p>
+        </div>
+        <a href="{% url 'reports:report_submit' %}" class="btn btn-danger btn-sm fw-semibold">
+            <i class="bi bi-plus-circle me-1"></i> Lodge New Report
+        </a>
+    </div>
+
+    <!-- Status Filter Pills -->
+    <div class="card p-3 mb-4 shadow-sm border-0 bg-white">
+        <form method="get" class="d-flex flex-wrap align-items-center gap-2">
+            <span class="small fw-semibold text-secondary me-2"><i class="bi bi-funnel"></i> Status:</span>
+            <a href="{% url 'reports:citizen_report_list' %}" class="btn btn-sm {% if not selected_status %}btn-primary{% else %}btn-outline-secondary{% endif %}">
+                All ({{ total_count }})
+            </a>
+            {% for st_code, st_label in statuses %}
+                <a href="?status={{ st_code }}" class="btn btn-sm {% if selected_status == st_code %}btn-primary{% else %}btn-outline-secondary{% endif %}">
+                    {{ st_label }}
+                </a>
+            {% endfor %}
+        </form>
+    </div>
+
+    <!-- Reports Table -->
+    <div class="card shadow-sm border-0">
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead class="table-light small">
+                        <tr>
+                            <th>Reference No.</th>
+                            <th>Healthcare Facility</th>
+                            <th>Category</th>
+                            <th>Incident Date</th>
+                            <th>Status</th>
+                            <th>Submitted On</th>
+                            <th>Action</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for r in reports %}
+                            <tr>
+                                <td>
+                                    <a href="{% url 'reports:report_detail' r.reference_number %}" class="fw-bold text-decoration-none">
+                                        {{ r.reference_number }}
+                                    </a>
+                                </td>
+                                <td>
+                                    <strong>{{ r.facility.name }}</strong>
+                                    <div class="small text-muted">{{ r.facility.district }} ({{ r.facility.facility_type }})</div>
+                                </td>
+                                <td>
+                                    <span class="badge bg-light text-dark border">{{ r.category.name }}</span>
+                                </td>
+                                <td class="small">{{ r.incident_date|date:"d M Y" }}</td>
+                                <td>
+                                    <span class="badge bg-{{ r.status_badge_class }}">{{ r.status }}</span>
+                                </td>
+                                <td class="small text-muted">{{ r.created_at|date:"d M Y, h:i A" }}</td>
+                                <td>
+                                    <a href="{% url 'reports:report_detail' r.reference_number %}" class="btn btn-sm btn-outline-primary">
+                                        View Details <i class="bi bi-chevron-right"></i>
+                                    </a>
+                                </td>
+                            </tr>
+                        {% empty %}
+                            <tr>
+                                <td colspan="7" class="text-center py-5">
+                                    <div class="empty-state border-0 p-0">
+                                        <i class="bi bi-inbox fs-1 text-muted mb-2 d-block"></i>
+                                        <h5 class="fw-bold">No Reports Found</h5>
+                                        <p class="text-muted small mb-3">You do not have any reports under the selected status filter.</p>
+                                        <a href="{% url 'reports:report_submit' %}" class="btn btn-danger btn-sm">Submit a New Report</a>
+                                    </div>
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- Pagination -->
+    {% if page_obj.has_other_pages %}
+        <nav aria-label="Page navigation" class="d-flex justify-content-center mt-4">
+            <ul class="pagination">
+                {% if page_obj.has_previous %}
+                    <li class="page-item">
+                        <a class="page-link" href="?page={{ page_obj.previous_page_number }}{% if selected_status %}&status={{ selected_status }}{% endif %}">&laquo; Previous</a>
+                    </li>
+                {% else %}
+                    <li class="page-item disabled"><span class="page-link">&laquo; Previous</span></li>
+                {% endif %}
+
+                {% for p in page_obj.paginator.page_range %}
+                    {% if p == page_obj.number %}
+                        <li class="page-item active"><span class="page-link">{{ p }}</span></li>
+                    {% else %}
+                        <li class="page-item">
+                            <a class="page-link" href="?page={{ p }}{% if selected_status %}&status={{ selected_status }}{% endif %}">{{ p }}</a>
+                        </li>
+                    {% endif %}
+                {% endfor %}
+
+                {% if page_obj.has_next %}
+                    <li class="page-item">
+                        <a class="page-link" href="?page={{ page_obj.next_page_number }}{% if selected_status %}&status={{ selected_status }}{% endif %}">Next &raquo;</a>
+                    </li>
+                {% else %}
+                    <li class="page-item disabled"><span class="page-link">Next &raquo;</span></li>
+                {% endif %}
+            </ul>
+        </nav>
+    {% endif %}
+</div>
+{% endblock %}

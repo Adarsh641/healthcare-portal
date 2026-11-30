@@ -1,0 +1,283 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Public Healthcare Access & Quality Portal - Facilitating rural and underserved healthcare accessibility, live availability, and citizen grievance redressal across India.">
+    <title>{% block title %}Public Healthcare Access & Quality Portal{% endblock %}</title>
+
+    <!-- Bootstrap 5 CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-QWTKZyjpPEjISv5WaRU9OFeRpok6YctnYmDr5pNlyT2bRjXh0JMhjY6hW+ALEwIH" crossorigin="anonymous">
+    <!-- Bootstrap Icons -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+    <!-- Custom Healthcare Portal CSS -->
+    <link rel="stylesheet" href="{% static 'css/custom.css' %}">
+    {% block extra_head %}{% endblock %}
+</head>
+<body>
+
+    <!-- Emergency Disclaimer Bar -->
+    <div class="emergency-banner text-center" role="alert">
+        <div class="container d-flex flex-wrap justify-content-center align-items-center gap-2">
+            <span><i class="bi bi-exclamation-triangle-fill me-1"></i> <strong>EMERGENCY NOTICE:</strong> {{ EMERGENCY_DISCLAIMER }}</span>
+            <span class="badge bg-white text-danger px-2 py-1"><i class="bi bi-telephone-fill"></i> Ambulance: 108 / 102</span>
+        </div>
+    </div>
+
+    <!-- Navigation Header -->
+    <nav class="navbar navbar-expand-lg navbar-custom sticky-top">
+        <div class="container">
+            <a class="navbar-brand" href="{% url 'core:home' %}">
+                <span class="brand-icon"><i class="bi bi-hospital"></i></span>
+                <div>
+                    <span class="fs-5 d-block lh-sm">Public Healthcare Portal</span>
+                    <small class="text-muted fw-normal fs-6">Access & Quality Assurance</small>
+                </div>
+            </a>
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarMain" aria-controls="navbarMain" aria-expanded="false" aria-label="Toggle navigation">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+            <div class="collapse navbar-collapse" id="navbarMain">
+                <ul class="navbar-nav me-auto mb-2 mb-lg-0 ms-lg-3">
+                    <li class="nav-item">
+                        <a class="nav-link {% if request.resolver_match.view_name == 'core:home' %}active fw-semibold{% endif %}" href="{% url 'core:home' %}">
+                            <i class="bi bi-house me-1"></i> Home
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link {% if 'facilities' in request.resolver_match.app_names %}active fw-semibold{% endif %}" href="{% url 'facilities:facility_list' %}">
+                            <i class="bi bi-geo-alt me-1"></i> Find Facilities
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link {% if request.resolver_match.view_name == 'core:faq_notices' %}active fw-semibold{% endif %}" href="{% url 'core:faq_notices' %}">
+                            <i class="bi bi-info-circle me-1"></i> Notices & FAQs
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link {% if request.resolver_match.view_name == 'core:about' %}active fw-semibold{% endif %}" href="{% url 'core:about' %}">
+                            <i class="bi bi-shield-check me-1"></i> About
+                        </a>
+                    </li>
+                </ul>
+
+                <div class="d-flex align-items-center gap-2">
+                    {% if user.is_authenticated %}
+                        <a href="{% url 'accounts:dashboard_redirect' %}" class="btn btn-outline-primary btn-sm">
+                            <i class="bi bi-speedometer2 me-1"></i>
+                            {% if current_user_role == 'Citizen' %}My Dashboard
+                            {% elif current_user_role == 'Facility Staff' %}Staff Desk
+                            {% else %}Admin Console{% endif %}
+                        </a>
+
+                        {% if current_user_role == 'Citizen' or not current_user_role %}
+                            <a href="{% url 'reports:report_submit' %}" class="btn btn-danger btn-sm">
+                                <i class="bi bi-flag-fill me-1"></i> Submit Report
+                            </a>
+                        {% endif %}
+
+                        <!-- Notifications Pill -->
+                        <a href="{% url 'reports:notifications' %}" class="btn btn-light btn-sm position-relative text-secondary" title="Notifications">
+                            <i class="bi bi-bell-fill fs-6"></i>
+                            {% if unread_notifications_count > 0 %}
+                                <span class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger">
+                                    {{ unread_notifications_count }}
+                                    <span class="visually-hidden">unread notifications</span>
+                                </span>
+                            {% endif %}
+                        </a>
+
+                        <!-- User dropdown -->
+                        <div class="dropdown">
+                            <button class="btn btn-sm btn-light border dropdown-toggle d-flex align-items-center gap-1" type="button" data-bs-toggle="dropdown" aria-expanded="false">
+                                <i class="bi bi-person-circle"></i>
+                                <span>{{ user.username }}</span>
+                                {% if current_user_role %}
+                                    <span class="badge bg-secondary-subtle text-secondary border ms-1">{{ current_user_role }}</span>
+                                {% endif %}
+                            </button>
+                            <ul class="dropdown-menu dropdown-menu-end shadow-sm">
+                                <li class="dropdown-header">Signed in as <strong>{{ user.username }}</strong></li>
+                                <li><a class="dropdown-item" href="{% url 'accounts:profile' %}"><i class="bi bi-person me-2"></i> My Profile</a></li>
+                                {% if current_user_role == 'Citizen' %}
+                                    <li><a class="dropdown-item" href="{% url 'appointments:my_appointments' %}"><i class="bi bi-calendar-check me-2"></i> My Appointments</a></li>
+                                    <li><a class="dropdown-item" href="{% url 'reports:citizen_report_list' %}"><i class="bi bi-journal-text me-2"></i> My Reports</a></li>
+                                {% elif current_user_role == 'Facility Staff' %}
+                                    <li><a class="dropdown-item" href="{% url 'dashboard:staff_dashboard' %}"><i class="bi bi-building me-2"></i> Facility Status</a></li>
+                                    <li><a class="dropdown-item" href="{% url 'appointments:facility_appointments_manage' %}"><i class="bi bi-calendar2-range me-2"></i> Appointments & Tokens</a></li>
+                                    <li><a class="dropdown-item" href="{% url 'appointments:slots_manage' %}"><i class="bi bi-clock-history me-2"></i> Manage Time Slots</a></li>
+                                {% elif current_user_role == 'Health Administrator' or current_user_role == 'System Administrator' or user.is_superuser %}
+                                    <li><a class="dropdown-item" href="{% url 'dashboard:admin_dashboard' %}"><i class="bi bi-bar-chart-line me-2"></i> Analytics & KPIs</a></li>
+                                    <li><a class="dropdown-item" href="{% url 'appointments:facility_appointments_manage' %}"><i class="bi bi-calendar2-range me-2"></i> Appointments & Tokens</a></li>
+                                    <li><a class="dropdown-item" href="{% url 'appointments:slots_manage' %}"><i class="bi bi-clock-history me-2"></i> Manage All Slots</a></li>
+                                    <li><a class="dropdown-item" href="{% url 'dashboard:admin_reports_list' %}"><i class="bi bi-inbox me-2"></i> Report Management</a></li>
+                                    <li><a class="dropdown-item" href="{% url 'dashboard:admin_facilities_list' %}"><i class="bi bi-hospital me-2"></i> Facilities Management</a></li>
+                                    <li><hr class="dropdown-divider"></li>
+                                    <li><a class="dropdown-item" href="/admin/" target="_blank"><i class="bi bi-sliders me-2"></i> Django Admin</a></li>
+                                {% endif %}
+                                <li><hr class="dropdown-divider"></li>
+                                <li>
+                                    <form method="post" action="{% url 'accounts:logout' %}">
+                                        {% csrf_token %}
+                                        <button type="submit" class="dropdown-item text-danger"><i class="bi bi-box-arrow-right me-2"></i> Logout</button>
+                                    </form>
+                                </li>
+                            </ul>
+                        </div>
+                        <!-- Direct Visible Logout Button -->
+                        <a href="{% url 'accounts:logout' %}" class="btn btn-sm btn-outline-danger d-flex align-items-center gap-1" title="Log Out">
+                            <i class="bi bi-box-arrow-right"></i>
+                            <span class="d-none d-sm-inline">Logout</span>
+                        </a>
+                    {% else %}
+                        <a href="{% url 'reports:report_submit' %}" class="btn btn-outline-danger btn-sm">
+                            <i class="bi bi-flag me-1"></i> Report an Issue
+                        </a>
+                        <a href="{% url 'accounts:login' %}" class="btn btn-outline-primary btn-sm">
+                            <i class="bi bi-box-arrow-in-right me-1"></i> Login
+                        </a>
+                        <a href="{% url 'accounts:register' %}" class="btn btn-primary btn-sm">
+                            <i class="bi bi-person-plus me-1"></i> Register
+                        </a>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Alert Messages -->
+    <div class="container mt-3">
+        {% if messages %}
+            {% for message in messages %}
+                <div class="alert alert-{{ message.tags|default:'info' }} alert-dismissible fade show shadow-sm" role="alert">
+                    {% if message.tags == 'danger' or message.tags == 'error' %}
+                        <i class="bi bi-x-circle-fill me-2"></i>
+                    {% elif message.tags == 'success' %}
+                        <i class="bi bi-check-circle-fill me-2"></i>
+                    {% elif message.tags == 'warning' %}
+                        <i class="bi bi-exclamation-circle-fill me-2"></i>
+                        <!-- Direct Visible Logout Button -->
+                        <a href="{% url 'accounts:logout' %}" class="btn btn-sm btn-outline-danger d-flex align-items-center gap-1" title="Log Out">
+                            <i class="bi bi-box-arrow-right"></i>
+                            <span class="d-none d-sm-inline">Logout</span>
+                        </a>
+                    {% else %}
+                        <i class="bi bi-info-circle-fill me-2"></i>
+                    {% endif %}
+                    {{ message }}
+                    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                </div>
+            {% endfor %}
+        {% endif %}
+    </div>
+
+    <!-- Main Content Block -->
+    <main class="py-4">
+        {% block content %}{% endblock %}
+    </main>
+
+    <!-- Footer -->
+    <footer>
+        <div class="container">
+            <div class="row g-4 mb-4">
+                <div class="col-lg-4 col-md-6">
+                    <h5 class="text-white fw-bold mb-3 d-flex align-items-center gap-2">
+                        <i class="bi bi-heart-pulse-fill text-danger"></i> Public Healthcare Portal
+                    </h5>
+                    <p class="small text-muted mb-3">
+                        Empowering citizens in rural and underserved districts across India to locate primary and community health centres, verify medicine availability, and report service-quality deficiencies.
+                    </p>
+                    <div class="small text-secondary">
+                        <i class="bi bi-shield-check text-success me-1"></i> <strong>Privacy Guarantee:</strong> This portal does not collect Aadhaar numbers, prescriptions, or private medical diagnosis records.
+                    </div>
+                </div>
+
+                <div class="col-lg-2 col-md-6">
+                    <h6 class="text-white fw-semibold mb-3">Quick Navigation</h6>
+                    <ul class="list-unstyled small d-flex flex-column gap-2">
+                        <li><a href="{% url 'core:home' %}"><i class="bi bi-chevron-right me-1"></i> Home</a></li>
+                        <li><a href="{% url 'facilities:facility_list' %}"><i class="bi bi-chevron-right me-1"></i> Facility Directory</a></li>
+                        <li><a href="{% url 'reports:report_submit' %}"><i class="bi bi-chevron-right me-1"></i> Lodge Complaint</a></li>
+                        <li><a href="{% url 'core:faq_notices' %}"><i class="bi bi-chevron-right me-1"></i> Notices & FAQs</a></li>
+                        <li><a href="{% url 'core:about' %}"><i class="bi bi-chevron-right me-1"></i> About & Charter</a></li>
+                    </ul>
+                </div>
+
+                <div class="col-lg-3 col-md-6">
+                    <h6 class="text-white fw-semibold mb-3">National Health Helplines</h6>
+                    <ul class="list-unstyled small d-flex flex-column gap-2">
+                        <li><strong class="text-white">108</strong> — National Emergency Ambulance</li>
+                        <li><strong class="text-white">102</strong> — Free Pregnant Women & Child Transport</li>
+                        <li><strong class="text-white">104</strong> — State Health Advice & Grievance Helpline</li>
+                        <li><strong class="text-white">14555</strong> — Ayushman Bharat (PM-JAY) Support</li>
+                        <li><strong class="text-white">1800-180-1104</strong> — Pradhan Mantri Jan Aushadhi</li>
+                    </ul>
+                </div>
+
+                <div class="col-lg-3 col-md-6">
+                    <h6 class="text-white fw-semibold mb-3">Public Health Facility Tiers</h6>
+                    <ul class="list-unstyled small text-muted d-flex flex-column gap-1">
+                        <li><i class="bi bi-dot text-info"></i> <strong>Sub-Centre:</strong> 3,000–5,000 population</li>
+                        <li><i class="bi bi-dot text-info"></i> <strong>PHC:</strong> 20,000–30,000 population</li>
+                        <li><i class="bi bi-dot text-info"></i> <strong>CHC:</strong> 80,000–120,000 population (30 beds)</li>
+                        <li><i class="bi bi-dot text-info"></i> <strong>District Hospital:</strong> Secondary/Tertiary care</li>
+                    </ul>
+                </div>
+            </div>
+
+            <hr class="border-secondary my-4">
+
+            <div class="d-flex flex-wrap justify-content-between align-items-center small text-muted">
+                <div>&copy; 2026 Public Healthcare Access & Quality Portal. Built for Public Health Service Quality in India.</div>
+                <div>Operational under National Rural Health Mission principles.</div>
+            </div>
+        </div>
+    </footer>
+
+    <!-- Bootstrap 5 JS Bundle -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bundle.min.js" integrity="sha384-YvpcrYf0tY3lHB60NNkmXc5s9fDVZLESaAA55NDzOxhy9GkcIdslK1eN7N6jIeHz" crossorigin="anonymous"></script>
+    
+    <!-- Instant Fallback for Dropdowns & Navigation -->
+    <script>
+    document.addEventListener('DOMContentLoaded', function() {
+        // Toggle dropdowns reliably even without CDN access
+        document.querySelectorAll('[data-bs-toggle="dropdown"]').forEach(function(toggleBtn) {
+            toggleBtn.addEventListener('click', function(e) {
+                e.preventDefault();
+                e.stopPropagation();
+                const parent = this.closest('.dropdown');
+                if (!parent) return;
+                const menu = parent.querySelector('.dropdown-menu');
+                if (!menu) return;
+                const isOpen = menu.classList.contains('show');
+                document.querySelectorAll('.dropdown-menu.show').forEach(function(m) {
+                    m.classList.remove('show');
+                });
+                if (!isOpen) {
+                    menu.classList.add('show');
+                }
+            });
+        });
+
+        // Close dropdown when clicking anywhere outside
+        document.addEventListener('click', function() {
+            document.querySelectorAll('.dropdown-menu.show').forEach(function(m) {
+                m.classList.remove('show');
+            });
+        });
+
+        // Mobile navbar hamburger toggle fallback
+        const navToggler = document.querySelector('.navbar-toggler');
+        const navCollapse = document.querySelector('#navbarMain');
+        if (navToggler && navCollapse) {
+            navToggler.addEventListener('click', function(e) {
+                e.preventDefault();
+                navCollapse.classList.toggle('show');
+            });
+        }
+    });
+    </script>
+    {% block extra_js %}{% endblock %}
+</body>
+</html>
